@@ -27,4 +27,13 @@ export default defineConfig([
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 
   skipFormatting,
+
+  {
+    name: 'trip-thread/coding-conventions',
+    rules: {
+      eqeqeq: 'error',
+      'no-var': 'error',
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
 ])
