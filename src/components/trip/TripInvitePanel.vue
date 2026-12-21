@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { sendInvitation } from '@/api/invitation'
 import { searchUsers } from '@/api/user'
 import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
@@ -8,6 +8,7 @@ import { getTripErrorMessage } from '@/utils/trip'
 
 const props = defineProps({
   trip: { type: Object, required: true },
+  openOnEntry: { type: Boolean, default: false },
 })
 const emit = defineEmits(['invited'])
 
@@ -118,6 +119,10 @@ async function sendSelected() {
     isSending.value = false
   }
 }
+
+onMounted(() => {
+  if (props.openOnEntry) openPanel()
+})
 
 onBeforeUnmount(() => {
   isMounted = false

@@ -9,6 +9,7 @@ import { formatTripDate, getTripErrorMessage } from '@/utils/trip'
 
 const props = defineProps({
   tripId: { type: String, required: true },
+  openInvite: { type: Boolean, default: false },
 })
 
 const trip = ref(null)
@@ -122,6 +123,7 @@ onBeforeUnmount(() => controller?.abort())
           <TripInvitePanel
             :key="trip.tripId"
             :trip="trip"
+            :open-on-entry="openInvite"
             class="mt-4"
             @invited="addPendingInvitation"
           />
