@@ -27,13 +27,20 @@ const routes = [
   {
     path: '/trips',
     name: 'trips',
-    component: ComingSoonView,
-    props: {
-      icon: 'trip',
-      title: '함께 떠날 여행을 준비해요',
-      description: '여행방에서 동행과 장소를 모으고 일정을 계획해 보세요.',
-    },
+    component: () => import('@/views/trip/TripListView.vue'),
     meta: { title: '내 여행', activeNav: 'trip' },
+  },
+  {
+    path: '/trips/new',
+    name: 'trip-create',
+    component: () => import('@/views/trip/TripCreateView.vue'),
+    meta: {
+      title: '새 여행',
+      activeNav: 'trip',
+      showBack: true,
+      backTo: '/trips',
+      showBottomNav: false,
+    },
   },
   {
     path: '/chats',
