@@ -2,6 +2,7 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { fetchTripDetail } from '@/api/trip'
 import AppIcon from '@/components/common/AppIcon.vue'
+import TripInvitePanel from '@/components/trip/TripInvitePanel.vue'
 import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import { formatTripDate, getTripErrorMessage } from '@/utils/trip'
@@ -15,6 +16,14 @@ const isLoading = ref(false)
 const errorMessage = ref('')
 const canRetry = ref(false)
 let controller
+
+function addPendingInvitation(invitation) {
+  if (String(trip.value?.tripId) !== String(invitation.tripId)) return
+  const pending = trip.value.pendingInvitations
+  if (!pending.some(({ invitationId }) => invitationId === invitation.invitationId)) {
+    pending.unshift(invitation)
+  }
+}
 
 async function loadTrip() {
   controller?.abort()
@@ -110,6 +119,12 @@ onBeforeUnmount(() => controller?.abort())
             </li>
           </ul>
           <p v-else class="mt-4 text-body text-muted">아직 참여 멤버가 없어요.</p>
+          <TripInvitePanel
+            :key="trip.tripId"
+            :trip="trip"
+            class="mt-4"
+            @invited="addPendingInvitation"
+          />
         </section>
 
         <section
