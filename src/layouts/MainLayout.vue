@@ -24,7 +24,7 @@ function goBack() {
   <div class="min-h-dvh">
     <a
       href="#main-content"
-      class="fixed top-3 left-4 z-50 -translate-y-24 rounded-control bg-brand px-4 py-3 font-bold text-white focus:translate-y-0"
+      class="skip-link fixed z-50 rounded-control bg-brand px-4 py-3 font-bold text-white"
     >
       본문으로 건너뛰기
     </a>
@@ -63,8 +63,19 @@ function goBack() {
 </template>
 
 <style scoped>
+.skip-link {
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  left: calc(1rem + var(--app-safe-area-left));
+  transform: translateY(calc(-100% - 0.75rem - env(safe-area-inset-top, 0px)));
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
 .layout-shell {
-  padding-inline: 0;
+  padding-left: var(--app-safe-area-left);
+  padding-right: var(--app-safe-area-right);
 }
 
 .layout-content {
@@ -93,7 +104,8 @@ function goBack() {
   .layout-shell {
     display: grid;
     grid-template-columns: var(--app-sidebar-width) minmax(0, 1fr);
-    padding-inline: 2rem;
+    padding-left: calc(2rem + var(--app-safe-area-left));
+    padding-right: calc(2rem + var(--app-safe-area-right));
   }
 
   .with-bottom-nav {

@@ -9,7 +9,7 @@
   --color-surface: #ffffff;
   --color-canvas: #f3f5f5;
   --color-ink: #192b2c;
-  --color-muted: #738082;
+  --color-muted: #607072;
   --color-border: #e7ebeb;
   --color-success: #24704f;
   --color-warning: #9a621e;
@@ -23,6 +23,8 @@
 }
 
 :root {
+  --app-safe-area-left: env(safe-area-inset-left, 0px);
+  --app-safe-area-right: env(safe-area-inset-right, 0px);
   --app-bottom-nav-height: 4.75rem;
   --app-sidebar-width: 13rem;
 }

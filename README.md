@@ -25,6 +25,7 @@ npm run dev
 
 - `src/assets/main.css`: 디자인 토큰의 단일 정의 위치입니다. `bg-brand`, `text-ink`, `text-muted`, `rounded-control`, `rounded-card`, `text-title`, `text-heading`, `text-body`, `text-caption` 등을 사용할 수 있습니다. 간격은 Tailwind의 기본 4px 배수를 활용합니다.
 - `MainLayout`: 공통 헤더와 본문 영역, 내비게이션을 배치합니다. 모바일·태블릿에서는 하단 탭, `1024px` 이상에서는 좌측 메뉴를 표시합니다. 콘텐츠 최대 폭은 기존 `75rem`, 본문 좌우 여백은 `16/24/32px`입니다.
+- 노치가 있는 기기에서는 공통 레이아웃 부모에 좌우 안전 영역을 추가하고 기존 본문 여백을 유지합니다. 고정 위치의 본문 건너뛰기 링크에도 상단·좌측 안전 영역을 반영합니다. 보조 글자색은 흰색·캔버스·연한 청록 배경에서 일반 텍스트 대비 4.5:1 이상을 확보하도록 `#607072`를 사용합니다.
 - `AppHeader`: `title`, `showBack`, `brand` props와 `back` 이벤트를 제공합니다. 우측 버튼은 `actions` 슬롯으로 전달합니다. 아이콘만 있는 버튼에는 `aria-label`을 지정합니다.
 - `AppNavigation`: `activeNav`와 `variant`(`bottom` 또는 `sidebar`)를 받습니다. 메뉴 정보는 이 컴포넌트 한 곳에서 관리합니다.
 - `AppIcon`: `name`으로 아이콘을 선택합니다. 장식용 SVG로 처리하므로 버튼·링크의 접근 가능한 이름은 부모가 제공합니다.
