@@ -43,6 +43,31 @@ const routes = [
     },
   },
   {
+    path: '/trips/invitations',
+    name: 'trip-invitations',
+    component: () => import('@/views/invitation/InvitationListView.vue'),
+    meta: {
+      title: '초대 관리',
+      activeNav: 'trip',
+      showBack: true,
+      backTo: '/trips',
+      showBottomNav: false,
+    },
+  },
+  {
+    path: '/trips/:tripId',
+    name: 'trip-detail',
+    component: () => import('@/views/trip/TripDetailView.vue'),
+    props: (route) => ({ tripId: route.params.tripId, openInvite: route.query.invite === '1' }),
+    meta: {
+      title: '여행방 정보',
+      activeNav: 'trip',
+      showBack: true,
+      backTo: '/trips',
+      showBottomNav: false,
+    },
+  },
+  {
     path: '/chats',
     name: 'chats',
     component: ComingSoonView,

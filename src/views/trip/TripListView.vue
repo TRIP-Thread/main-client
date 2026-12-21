@@ -61,12 +61,20 @@ onBeforeUnmount(() => controller?.abort())
             }}
           </p>
         </div>
-        <RouterLink
-          :to="{ name: 'trip-create' }"
-          class="inline-flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-5 text-sm font-bold text-brand hover:bg-brand hover:text-white"
-        >
-          <span class="text-xl" aria-hidden="true">+</span> 새 여행
-        </RouterLink>
+        <div class="flex flex-wrap gap-2">
+          <RouterLink
+            :to="{ name: 'trip-invitations' }"
+            class="inline-flex min-h-12 items-center rounded-control border border-border px-4 text-sm font-bold text-brand hover:bg-brand-soft"
+          >
+            초대 관리
+          </RouterLink>
+          <RouterLink
+            :to="{ name: 'trip-create' }"
+            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-5 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+          >
+            <span class="text-xl" aria-hidden="true">+</span> 새 여행
+          </RouterLink>
+        </div>
       </div>
 
       <div v-if="trips.length" class="mt-6 grid gap-4 xl:grid-cols-2">

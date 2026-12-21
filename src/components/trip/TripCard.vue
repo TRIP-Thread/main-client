@@ -8,7 +8,11 @@ defineProps({
 </script>
 
 <template>
-  <article class="h-full rounded-card border border-border bg-surface p-5 sm:p-6">
+  <RouterLink
+    :to="{ name: 'trip-detail', params: { tripId: trip.tripId } }"
+    :aria-label="`${trip.title} 여행방 상세 보기`"
+    class="group block h-full rounded-card border border-border bg-surface p-5 hover:border-brand sm:p-6"
+  >
     <div class="flex items-start justify-between gap-3">
       <span
         class="inline-flex size-12 items-center justify-center rounded-control bg-brand-soft text-brand"
@@ -19,7 +23,10 @@ defineProps({
         {{ getTripTiming(trip.startDate, trip.endDate) }}
       </span>
     </div>
-    <h3 class="mt-5 text-heading font-bold">{{ trip.title }}</h3>
+    <h3 class="mt-5 flex items-start justify-between gap-3 text-heading font-bold">
+      <span class="min-w-0">{{ trip.title }}</span>
+      <AppIcon name="arrow" class="mt-1 size-5 shrink-0 text-muted group-hover:text-brand" />
+    </h3>
     <p class="mt-2 text-sm text-muted">
       <time :datetime="trip.startDate">{{ formatTripDate(trip.startDate) }}</time>
       <span aria-hidden="true"> – </span><span class="sr-only">부터 </span>
@@ -43,5 +50,5 @@ defineProps({
         {{ trip.lastMessage?.preview || '아직 나눈 이야기가 없어요.' }}
       </p>
     </div>
-  </article>
+  </RouterLink>
 </template>

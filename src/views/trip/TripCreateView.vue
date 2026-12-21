@@ -1,11 +1,9 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { createTrip } from '@/api/trip'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import { getTripDays, getTripErrorMessage, validateTripForm } from '@/utils/trip'
 
-const router = useRouter()
 const form = reactive({ title: '', startDate: '', endDate: '' })
 const errors = ref({})
 const errorMessage = ref('')
@@ -14,6 +12,7 @@ const createdTrip = ref(null)
 const titleLength = computed(() => [...form.title.trim()].length)
 const totalDays = computed(() => getTripDays(form.startDate, form.endDate))
 const formElement = ref(null)
+const successHeading = ref(null)
 let isActive = true
 
 async function focusFirstError() {
@@ -49,13 +48,10 @@ async function submitTrip() {
     })
     if (!isActive) return
     createdTrip.value = trip
-    await router.replace({ name: 'trips' })
+    await nextTick()
+    successHeading.value?.focus()
   } catch (error) {
     if (!isActive) return
-    if (createdTrip.value) {
-      errorMessage.value = '여행방은 만들어졌어요. 내 여행에서 확인해 주세요.'
-      return
-    }
     for (const detail of error.response?.data?.errors || []) {
       if (['title', 'startDate', 'endDate'].includes(detail.field)) {
         errors.value[detail.field] = detail.reason
@@ -81,23 +77,43 @@ onBeforeUnmount(() => {
 <template>
   <div class="mx-auto max-w-xl">
     <TripMockNotice />
-    <section aria-labelledby="trip-create-title">
+    <section
+      v-if="createdTrip"
+      aria-labelledby="trip-created-title"
+      class="rounded-card bg-brand-soft p-6"
+    >
+      <h2 id="trip-created-title" ref="successHeading" tabindex="-1" class="text-heading font-bold">
+        여행방을 만들었어요.
+      </h2>
+      <p class="mt-2 text-body text-muted">{{ createdTrip.title }}</p>
+      <div class="mt-5 flex flex-wrap gap-2">
+        <RouterLink
+          :to="{
+            name: 'trip-detail',
+            params: { tripId: createdTrip.tripId },
+            query: { invite: '1' },
+          }"
+          replace
+          class="inline-flex min-h-12 items-center rounded-control bg-brand px-5 font-semibold text-white hover:bg-brand-hover"
+        >
+          멤버 초대
+        </RouterLink>
+        <RouterLink
+          :to="{ name: 'trips' }"
+          replace
+          class="inline-flex min-h-12 items-center rounded-control border border-brand/20 bg-surface px-5 font-semibold text-brand hover:bg-canvas"
+        >
+          나중에
+        </RouterLink>
+      </div>
+    </section>
+    <section v-else aria-labelledby="trip-create-title">
       <p class="text-caption font-bold tracking-widest text-brand">NEW JOURNEY</p>
       <h2 id="trip-create-title" class="mt-3 text-title font-bold">새로운 여행을 만들어요</h2>
       <p class="mt-3 text-body leading-relaxed text-muted">
         여행 이름과 기간을 정해 주세요.<br />함께 채워 갈 여행이 여기서 시작돼요.
       </p>
-
-      <div v-if="createdTrip" class="mt-8 rounded-card bg-brand-soft p-6">
-        <p role="status" class="font-semibold text-brand">여행방을 만들었어요.</p>
-        <RouterLink
-          :to="{ name: 'trips' }"
-          class="mt-4 inline-flex rounded-control bg-brand px-5 py-3 font-semibold text-white hover:bg-brand-hover"
-          >내 여행에서 확인하기</RouterLink
-        >
-      </div>
       <form
-        v-else
         ref="formElement"
         class="mt-8"
         novalidate
