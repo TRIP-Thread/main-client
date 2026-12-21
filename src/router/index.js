@@ -43,6 +43,18 @@ const routes = [
     },
   },
   {
+    path: '/trips/invitations',
+    name: 'trip-invitations',
+    component: () => import('@/views/invitation/InvitationListView.vue'),
+    meta: {
+      title: '초대 관리',
+      activeNav: 'trip',
+      showBack: true,
+      backTo: '/trips',
+      showBottomNav: false,
+    },
+  },
+  {
     path: '/trips/:tripId',
     name: 'trip-detail',
     component: () => import('@/views/trip/TripDetailView.vue'),

@@ -27,8 +27,28 @@ const trips = [
     lastMessage: null,
     unreadCount: 0,
   },
+  {
+    tripId: 3,
+    title: '강릉 바다 여행',
+    startDate: '2027-01-09',
+    endDate: '2027-01-10',
+    memberCount: 1,
+    planningVersion: 0,
+    lastMessage: null,
+    unreadCount: 0,
+  },
+  {
+    tripId: 4,
+    title: '전주 골목 여행',
+    startDate: '2027-01-16',
+    endDate: '2027-01-17',
+    memberCount: 1,
+    planningVersion: 0,
+    lastMessage: null,
+    unreadCount: 0,
+  },
 ]
-let nextId = 3
+let nextId = 5
 
 const currentMember = {
   userId: 1,
@@ -45,6 +65,8 @@ const membersByTrip = {
     { ...minji, joinedAt: '2026-12-21T11:00:00+09:00' },
     { ...hyunjun, joinedAt: '2026-12-21T11:30:00+09:00' },
   ],
+  3: [{ ...minji, joinedAt: '2026-12-21T11:00:00+09:00' }],
+  4: [{ ...hyunjun, joinedAt: '2026-12-21T11:30:00+09:00' }],
 }
 const inviter = {
   userId: currentMember.userId,
@@ -52,13 +74,9 @@ const inviter = {
   profileImageUrl: null,
 }
 const seoyeon = { userId: 4, nickname: '서연', profileImageUrl: null }
-const searchableUsers = [
-  minji,
-  hyunjun,
-  seoyeon,
-  { userId: 5, nickname: '서준', profileImageUrl: null },
-  { userId: 6, nickname: '지우', profileImageUrl: null },
-]
+const seojun = { userId: 5, nickname: '서준', profileImageUrl: null }
+const jiwoo = { userId: 6, nickname: '지우', profileImageUrl: null }
+const searchableUsers = [minji, hyunjun, seoyeon, seojun, jiwoo]
 const invitationsByTrip = {
   2: [
     {
@@ -67,10 +85,47 @@ const invitationsByTrip = {
       inviter,
       status: 'PENDING',
       requestedAt: '2026-12-21T12:30:00+09:00',
+      respondedAt: null,
+    },
+    {
+      invitationId: 2,
+      invitee: hyunjun,
+      inviter,
+      status: 'ACCEPTED',
+      requestedAt: '2026-12-21T11:00:00+09:00',
+      respondedAt: '2026-12-21T11:30:00+09:00',
+    },
+    {
+      invitationId: 3,
+      invitee: seojun,
+      inviter,
+      status: 'REJECTED',
+      requestedAt: '2026-12-21T10:00:00+09:00',
+      respondedAt: '2026-12-21T10:30:00+09:00',
+    },
+  ],
+  3: [
+    {
+      invitationId: 4,
+      invitee: inviter,
+      inviter: minji,
+      status: 'PENDING',
+      requestedAt: '2026-12-21T12:20:00+09:00',
+      respondedAt: null,
+    },
+  ],
+  4: [
+    {
+      invitationId: 5,
+      invitee: inviter,
+      inviter: hyunjun,
+      status: 'PENDING',
+      requestedAt: '2026-12-21T12:15:00+09:00',
+      respondedAt: null,
     },
   ],
 }
-let nextInvitationId = 2
+let nextInvitationId = 6
 
 function paginate(items, page, size) {
   return {
@@ -93,10 +148,24 @@ function mockError(status, code) {
   return Object.assign(new Error(code), { response: { status, data: { code } } })
 }
 
+function isCurrentMember(trip) {
+  return membersByTrip[trip.tripId].some(({ userId }) => userId === currentMember.userId)
+}
+
+function invitationItem(trip, invitation) {
+  return {
+    ...invitation,
+    tripId: trip.tripId,
+    tripTitle: trip.title,
+    startDate: trip.startDate,
+    endDate: trip.endDate,
+  }
+}
+
 export async function fetchMockTrips({ page, size, signal }) {
   await new Promise((resolve) => setTimeout(resolve, 200))
   signal?.throwIfAborted()
-  return paginate(trips, page, size)
+  return paginate(trips.filter(isCurrentMember), page, size)
 }
 
 export async function createMockTrip({ title, startDate, endDate }) {
@@ -112,6 +181,7 @@ export async function fetchMockTripDetail(tripId, { signal }) {
   signal?.throwIfAborted()
 
   const trip = findTrip(tripId)
+  if (!isCurrentMember(trip)) throw mockError(403, 'TRIP_FORBIDDEN')
   const { title, startDate, endDate, memberCount, planningVersion } = trip
   return {
     tripId: trip.tripId,
@@ -122,7 +192,9 @@ export async function fetchMockTripDetail(tripId, { signal }) {
     memberCount,
     planningVersion,
     members: membersByTrip[trip.tripId],
-    pendingInvitations: [...(invitationsByTrip[trip.tripId] || [])],
+    pendingInvitations: (invitationsByTrip[trip.tripId] || []).filter(
+      ({ status }) => status === 'PENDING'
+    ),
   }
 }
 
@@ -140,6 +212,7 @@ export async function searchMockUsers(nickname, { page, size, signal }) {
 export async function sendMockInvitation(tripId, inviteeUserId) {
   await new Promise((resolve) => setTimeout(resolve, 200))
   const trip = findTrip(tripId)
+  if (!isCurrentMember(trip)) throw mockError(403, 'TRIP_FORBIDDEN')
   if (inviteeUserId === currentMember.userId) throw mockError(400, 'INV_SELF_NOT_ALLOWED')
   const invitee = searchableUsers.find((user) => user.userId === inviteeUserId)
   if (!invitee) throw mockError(404, 'USER_NOT_FOUND')
@@ -147,8 +220,12 @@ export async function sendMockInvitation(tripId, inviteeUserId) {
     throw mockError(409, 'INV_ALREADY_MEMBER')
   }
 
-  const pending = (invitationsByTrip[trip.tripId] ??= [])
-  if (pending.some((invitation) => invitation.invitee.userId === inviteeUserId)) {
+  const invitations = (invitationsByTrip[trip.tripId] ??= [])
+  if (
+    invitations.some(
+      ({ status, invitee }) => status === 'PENDING' && invitee.userId === inviteeUserId
+    )
+  ) {
     throw mockError(409, 'INV_ALREADY_PENDING')
   }
 
@@ -158,14 +235,50 @@ export async function sendMockInvitation(tripId, inviteeUserId) {
     inviter,
     status: 'PENDING',
     requestedAt: new Date().toISOString(),
-  }
-  pending.unshift(invitation)
-  return {
-    ...invitation,
-    tripId: trip.tripId,
-    tripTitle: trip.title,
-    startDate: trip.startDate,
-    endDate: trip.endDate,
     respondedAt: null,
   }
+  invitations.unshift(invitation)
+  return invitationItem(trip, invitation)
+}
+
+export async function fetchMockInvitations(direction, { page, size, signal }) {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  signal?.throwIfAborted()
+
+  const items = trips.flatMap((trip) =>
+    (invitationsByTrip[trip.tripId] || [])
+      .filter((invitation) =>
+        direction === 'sent'
+          ? invitation.inviter.userId === currentMember.userId
+          : invitation.invitee.userId === currentMember.userId && invitation.status === 'PENDING'
+      )
+      .map((invitation) => invitationItem(trip, invitation))
+  )
+  items.sort(
+    (a, b) =>
+      Date.parse(b.requestedAt) - Date.parse(a.requestedAt) || b.invitationId - a.invitationId
+  )
+  return paginate(items, page, size)
+}
+
+export async function respondToMockInvitation(invitationId, action) {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  for (const trip of trips) {
+    const invitation = invitationsByTrip[trip.tripId]?.find(
+      (item) => item.invitationId === invitationId
+    )
+    if (!invitation) continue
+    if (invitation.invitee.userId !== currentMember.userId) throw mockError(403, 'INV_FORBIDDEN')
+    if (invitation.status !== 'PENDING') throw mockError(409, 'INV_ALREADY_RESPONDED')
+
+    const respondedAt = new Date().toISOString()
+    invitation.status = action === 'accept' ? 'ACCEPTED' : 'REJECTED'
+    invitation.respondedAt = respondedAt
+    if (action === 'accept' && !isCurrentMember(trip)) {
+      membersByTrip[trip.tripId].push({ ...currentMember, joinedAt: respondedAt })
+      trip.memberCount = membersByTrip[trip.tripId].length
+    }
+    return { invitationId, tripId: trip.tripId, status: invitation.status, respondedAt }
+  }
+  throw mockError(404, 'INV_NOT_FOUND')
 }
