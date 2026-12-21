@@ -3,6 +3,30 @@
 @theme {
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, 'Malgun Gothic', sans-serif;
   --container-app: 75rem;
+  --color-brand: #087e78;
+  --color-brand-hover: #06665f;
+  --color-brand-soft: #e8f5f2;
+  --color-surface: #ffffff;
+  --color-canvas: #f3f5f5;
+  --color-ink: #192b2c;
+  --color-muted: #607072;
+  --color-border: #e7ebeb;
+  --color-success: #24704f;
+  --color-warning: #9a621e;
+  --color-danger: #b43a37;
+  --radius-control: 0.75rem;
+  --radius-card: 1rem;
+  --text-title: 1.75rem;
+  --text-heading: 1.375rem;
+  --text-body: 0.9375rem;
+  --text-caption: 0.75rem;
+}
+
+:root {
+  --app-safe-area-left: env(safe-area-inset-left, 0px);
+  --app-safe-area-right: env(safe-area-inset-right, 0px);
+  --app-bottom-nav-height: 4.75rem;
+  --app-sidebar-width: 13rem;
 }
 
 @layer base {
@@ -10,5 +34,65 @@
     font-family: var(--font-sans);
     font-size: 100%;
     line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+
+  body {
+    min-width: 0;
+    margin: 0;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 4px;
+  }
+
+  ::selection {
+    background: var(--color-brand-soft);
+    color: var(--color-ink);
+  }
+}
+
+@layer components {
+  .app-container {
+    width: 100%;
+    max-width: var(--container-app);
+    margin-inline: auto;
+    padding-inline: 1rem;
+  }
+
+  .icon-button {
+    display: inline-flex;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+  }
+
+  .icon-button:hover {
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+  }
+
+  @media (min-width: 40rem) {
+    .app-container {
+      padding-inline: 1.5rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .app-container {
+      padding-inline: 2rem;
+    }
   }
 }
