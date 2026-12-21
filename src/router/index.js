@@ -1,9 +1,124 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '@/views/home/HomeView.vue'
+import ComingSoonView from '@/views/common/ComingSoonView.vue'
+
+const routes = [
+  {
+    path: '/',
+    name: 'home',
+    component: ComingSoonView,
+    props: {
+      icon: 'feed',
+      title: '여행의 영감을 만나는 곳',
+      description: '다른 여행자의 순간에서 다음 여행의 시작을 찾아보세요.',
+    },
+    meta: { title: 'TRIP THREAD', activeNav: 'feed' },
+  },
+  {
+    path: '/places',
+    name: 'places',
+    component: ComingSoonView,
+    props: {
+      icon: 'place',
+      title: '어디로 떠나볼까요?',
+      description: '가보고 싶은 장소를 발견하고 나만의 여행에 담아보세요.',
+    },
+    meta: { title: '장소 탐색', activeNav: 'place' },
+  },
+  {
+    path: '/trips',
+    name: 'trips',
+    component: ComingSoonView,
+    props: {
+      icon: 'trip',
+      title: '함께 떠날 여행을 준비해요',
+      description: '여행방에서 동행과 장소를 모으고 일정을 계획해 보세요.',
+    },
+    meta: { title: '내 여행', activeNav: 'trip' },
+  },
+  {
+    path: '/chats',
+    name: 'chats',
+    component: ComingSoonView,
+    props: {
+      icon: 'chat',
+      title: '여행 이야기를 나눠보세요',
+      description: '동행과 가고 싶은 장소를 공유하며 여행을 함께 만들어 가요.',
+    },
+    meta: { title: '여행 채팅', activeNav: 'chat' },
+  },
+  {
+    path: '/my',
+    name: 'my',
+    component: ComingSoonView,
+    props: {
+      icon: 'user',
+      title: '나의 여행을 한곳에',
+      description: '프로필과 저장한 장소, 함께하는 여행을 확인해 보세요.',
+    },
+    meta: { title: '마이페이지', activeNav: 'user' },
+  },
+]
+
+if (import.meta.env.DEV) {
+  routes.push(
+    {
+      path: '/layout-preview',
+      name: 'layout-preview',
+      component: () => import('@/views/dev/LayoutPreviewView.vue'),
+      meta: { title: '공통 레이아웃', activeNav: 'trip' },
+    },
+    {
+      path: '/layout-preview/detail',
+      name: 'layout-detail-preview',
+      component: () => import('@/views/dev/LayoutDetailPreviewView.vue'),
+      meta: {
+        title: '상세 화면 미리보기',
+        activeNav: 'trip',
+        showBack: true,
+        backTo: '/layout-preview',
+        showBottomNav: false,
+      },
+    },
+    {
+      path: '/dev/health',
+      name: 'health',
+      component: () => import('@/views/home/HomeView.vue'),
+      meta: {
+        title: '백엔드 연결 확인',
+        showBack: true,
+        backTo: '/layout-preview',
+        showBottomNav: false,
+      },
+    }
+  )
+}
+
+routes.push({
+  path: '/:pathMatch(.*)*',
+  name: 'not-found',
+  component: () => import('@/views/common/NotFoundView.vue'),
+  meta: { title: '페이지를 찾을 수 없어요', showBottomNav: false },
+})
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [{ path: '/', name: 'home', component: HomeView }],
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    return savedPosition || { top: 0 }
+  },
+})
+
+router.afterEach((to, from, failure) => {
+  if (failure) return
+  document.title =
+    to.meta.title === 'TRIP THREAD'
+      ? 'TRIP THREAD'
+      : `${to.meta.title || 'TRIP THREAD'} · TRIP THREAD`
+  if (from.matched.length > 0 && to.path !== from.path) {
+    requestAnimationFrame(() =>
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+    )
+  }
 })
 
 export default router
