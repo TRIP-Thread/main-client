@@ -1,8 +1,10 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { fetchTripDetail } from '@/api/trip'
 import AppIcon from '@/components/common/AppIcon.vue'
 import TripInvitePanel from '@/components/trip/TripInvitePanel.vue'
+import TripLeaveAction from '@/components/trip/TripLeaveAction.vue'
 import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import { formatTripDate, getTripErrorMessage } from '@/utils/trip'
@@ -12,6 +14,7 @@ const props = defineProps({
   openInvite: { type: Boolean, default: false },
 })
 
+const router = useRouter()
 const trip = ref(null)
 const isLoading = ref(false)
 const errorMessage = ref('')
@@ -158,6 +161,12 @@ onBeforeUnmount(() => controller?.abort())
           <p v-else class="mt-4 text-body text-muted">대기 중인 초대가 없어요.</p>
         </section>
       </div>
+      <TripLeaveAction
+        :key="trip.tripId"
+        :trip="trip"
+        class="mt-6 border-t border-border pt-5"
+        @left="router.replace({ name: 'trips' })"
+      />
     </template>
   </div>
 </template>

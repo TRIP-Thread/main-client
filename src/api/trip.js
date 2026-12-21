@@ -31,3 +31,12 @@ export async function fetchTripDetail(tripId, { signal } = {}) {
   const response = await api.get(`/trips/${encodeURIComponent(tripId)}`, { signal })
   return response.data.data
 }
+
+export async function leaveTrip(tripId) {
+  if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
+    const { leaveMockTrip } = await import('@/mocks/trip')
+    return leaveMockTrip(tripId)
+  }
+
+  await api.delete(`/trips/${encodeURIComponent(tripId)}/members/me`)
+}

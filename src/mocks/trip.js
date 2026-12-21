@@ -49,6 +49,7 @@ const trips = [
   },
 ]
 let nextId = 5
+const deletedTripIds = new Set()
 
 const currentMember = {
   userId: 1,
@@ -140,7 +141,7 @@ function paginate(items, page, size) {
 
 function findTrip(tripId) {
   const trip = trips.find((item) => String(item.tripId) === String(tripId))
-  if (!trip) throw mockError(404, 'TRIP_NOT_FOUND')
+  if (!trip || deletedTripIds.has(trip.tripId)) throw mockError(404, 'TRIP_NOT_FOUND')
   return trip
 }
 
@@ -198,6 +199,19 @@ export async function fetchMockTripDetail(tripId, { signal }) {
   }
 }
 
+export async function leaveMockTrip(tripId) {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  const trip = findTrip(tripId)
+  if (!isCurrentMember(trip)) throw mockError(403, 'TRIP_FORBIDDEN')
+
+  const remainingMembers = membersByTrip[trip.tripId].filter(
+    ({ userId }) => userId !== currentMember.userId
+  )
+  membersByTrip[trip.tripId] = remainingMembers
+  trip.memberCount = remainingMembers.length
+  if (!remainingMembers.length) deletedTripIds.add(trip.tripId)
+}
+
 export async function searchMockUsers(nickname, { page, size, signal }) {
   await new Promise((resolve) => setTimeout(resolve, 200))
   signal?.throwIfAborted()
@@ -245,7 +259,8 @@ export async function fetchMockInvitations(direction, { page, size, signal }) {
   await new Promise((resolve) => setTimeout(resolve, 200))
   signal?.throwIfAborted()
 
-  const items = trips.flatMap((trip) =>
+  const activeTrips = trips.filter(({ tripId }) => !deletedTripIds.has(tripId))
+  const items = activeTrips.flatMap((trip) =>
     (invitationsByTrip[trip.tripId] || [])
       .filter((invitation) =>
         direction === 'sent'
@@ -269,6 +284,7 @@ export async function respondToMockInvitation(invitationId, action) {
     )
     if (!invitation) continue
     if (invitation.invitee.userId !== currentMember.userId) throw mockError(403, 'INV_FORBIDDEN')
+    if (deletedTripIds.has(trip.tripId)) throw mockError(409, 'INV_TRIP_DELETED')
     if (invitation.status !== 'PENDING') throw mockError(409, 'INV_ALREADY_RESPONDED')
 
     const respondedAt = new Date().toISOString()
