@@ -71,8 +71,8 @@ onBeforeUnmount(() => {
       <h3 id="trip-leave-title" class="text-heading font-bold">여행방에서 나갈까요?</h3>
       <p id="trip-leave-message" class="mt-3 text-body text-muted">
         ‘{{ trip.title }}’에서 나가면 내 여행 목록에서 이 여행방이 사라져요.
-        <span v-if="trip.members.length === 1" class="mt-2 block font-semibold text-danger">
-          마지막 멤버가 나가면 여행방과 공동 일정이 삭제돼요.
+        <span class="mt-2 block font-semibold text-danger">
+          나가는 시점에 마지막 멤버라면 여행방과 공동 일정이 삭제돼요.
         </span>
       </p>
       <p v-if="errorMessage" role="alert" class="mt-4 text-sm text-danger">{{ errorMessage }}</p>
