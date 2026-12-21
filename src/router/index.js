@@ -43,6 +43,19 @@ const routes = [
     },
   },
   {
+    path: '/trips/:tripId',
+    name: 'trip-detail',
+    component: () => import('@/views/trip/TripDetailView.vue'),
+    props: true,
+    meta: {
+      title: '여행방 정보',
+      activeNav: 'trip',
+      showBack: true,
+      backTo: '/trips',
+      showBottomNav: false,
+    },
+  },
+  {
     path: '/chats',
     name: 'chats',
     component: ComingSoonView,
