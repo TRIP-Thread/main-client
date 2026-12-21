@@ -1,49 +1,12 @@
 <script setup>
-import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { fetchTrips } from '@/api/trip'
 import AppIcon from '@/components/common/AppIcon.vue'
 import TripCard from '@/components/trip/TripCard.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
-import { getTripErrorMessage } from '@/utils/trip'
+import { useTripList } from '@/composables/useTripList'
 
-const trips = ref([])
-const isLoading = ref(true)
-const errorMessage = ref('')
-const hasNext = ref(false)
-const totalElements = ref(0)
-let nextPage = 0
-let controller = null
-
-async function loadTrips() {
-  if (controller) return
-  const request = new AbortController()
-  controller = request
-  isLoading.value = true
-  errorMessage.value = ''
-  try {
-    const data = await fetchTrips({ page: nextPage, size: 20, signal: request.signal })
-    if (request.signal.aborted) return
-    // Offset pages can overlap if another room receives a message between requests.
-    const seen = new Set(trips.value.map((trip) => trip.tripId))
-    trips.value.push(...data.items.filter((trip) => !seen.has(trip.tripId)))
-    totalElements.value = data.totalElements
-    hasNext.value = data.hasNext
-    nextPage = data.page + 1
-  } catch (error) {
-    if (!request.signal.aborted) {
-      errorMessage.value = getTripErrorMessage(
-        error,
-        '여행 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
-      )
-    }
-  } finally {
-    if (!request.signal.aborted) isLoading.value = false
-    controller = null
-  }
-}
-
-onMounted(loadTrips)
-onBeforeUnmount(() => controller?.abort())
+const { trips, isLoading, errorMessage, hasNext, totalElements, loadTrips } = useTripList(
+  '여행 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+)
 </script>
 
 <template>
