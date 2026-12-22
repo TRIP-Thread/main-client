@@ -87,6 +87,19 @@ const routes = [
     },
   },
   {
+    path: '/chats/:tripId/shared-places',
+    name: 'chat-shared-places',
+    component: () => import('@/views/chat/SharedPlacesView.vue'),
+    props: true,
+    meta: {
+      title: '공유 장소 모아보기',
+      activeNav: 'chat',
+      showBack: true,
+      backTo: { name: 'chat-room' },
+      showBottomNav: false,
+    },
+  },
+  {
     path: '/my',
     name: 'my',
     component: ComingSoonView,
