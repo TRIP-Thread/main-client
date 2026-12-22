@@ -2,11 +2,13 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addPlanPlace, fetchPlan, movePlanPlace, removePlanPlace, reorderPlanDay } from '@/api/plan'
 import { updateTripPeriod } from '@/api/trip'
+import AppIcon from '@/components/common/AppIcon.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import PlaceSearchPicker from '@/components/place/PlaceSearchPicker.vue'
 import PlanPlaceActions from '@/components/plan/PlanPlaceActions.vue'
 import PlanPlaceList from '@/components/plan/PlanPlaceList.vue'
 import { createPlanController } from '@/composables/planController'
+import { reorderPlanPlaceIds } from '@/utils/plan-place'
 import { formatTripDate, getTripDays } from '@/utils/trip'
 
 const props = defineProps({
@@ -89,9 +91,9 @@ function removeCandidate() {
 }
 
 function reorder(day, index, offset) {
-  const placeIds = day.places.map((place) => place.placeId)
-  const [placeId] = placeIds.splice(index, 1)
-  placeIds.splice(index + offset, 0, placeId)
+  if (!canEdit.value) return
+  const placeIds = reorderPlanPlaceIds(day.places, index, offset)
+  if (!placeIds) return
   return controller.change(
     reorderPlanDay,
     { dayNumber: day.dayNumber, placeIds },
@@ -144,7 +146,7 @@ onBeforeUnmount(controller.close)
 </script>
 
 <template>
-  <div class="mx-auto max-w-4xl space-y-5">
+  <div class="mx-auto max-w-3xl space-y-5">
     <p
       v-if="isLoading || isSaving"
       role="status"
@@ -177,11 +179,11 @@ onBeforeUnmount(controller.close)
     </p>
 
     <template v-if="plan">
-      <section class="rounded-card bg-brand-soft p-5 sm:p-6" aria-labelledby="plan-period">
+      <section class="border-b border-border pb-4" aria-labelledby="plan-period">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="plan-period" class="text-heading font-bold">여행 기간</h2>
-            <p class="mt-2 text-body text-ink">
+            <h2 id="plan-period" class="text-base font-semibold">여행 기간</h2>
+            <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
               <time :datetime="plan.startDate">{{ formatTripDate(plan.startDate) }}</time>
               <span aria-hidden="true"> – </span><span class="sr-only">부터 </span>
               <time :datetime="plan.endDate">{{ formatTripDate(plan.endDate) }}</time>
@@ -193,14 +195,14 @@ onBeforeUnmount(controller.close)
               v-if="!editingPeriod"
               type="button"
               :disabled="!canEdit"
-              class="min-h-11 rounded-control bg-surface px-4 text-sm font-bold text-brand disabled:opacity-60"
+              class="min-h-11 rounded-md px-2 text-sm font-semibold text-muted hover:text-brand disabled:opacity-60"
               @click="startPeriodEdit"
             >
               기간 변경
             </button>
             <RouterLink
               :to="{ name: 'trip-ai-list', params: { tripId } }"
-              class="inline-flex min-h-11 items-center rounded-control bg-surface px-4 text-sm font-bold text-brand hover:underline"
+              class="inline-flex min-h-11 items-center rounded-control bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover"
             >
               AI 추천 일정
             </RouterLink>
@@ -208,7 +210,7 @@ onBeforeUnmount(controller.close)
         </div>
         <form
           v-if="editingPeriod"
-          class="mt-4"
+          class="mt-3 border-t border-border pt-3"
           @submit.prevent="savePeriod"
           @input="periodError = ''"
         >
@@ -257,22 +259,22 @@ onBeforeUnmount(controller.close)
         </form>
       </section>
 
-      <section
-        class="rounded-card border border-border p-5 sm:p-6"
-        aria-labelledby="plan-candidates"
-      >
+      <section class="border-b border-border pb-4" aria-labelledby="plan-candidates">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="plan-candidates" class="text-heading font-bold">후보지</h2>
+          <h2 id="plan-candidates" class="text-lg font-bold">
+            후보지
+            <span class="ml-1 text-sm font-medium text-muted">{{ plan.candidates.length }}</span>
+          </h2>
           <button
             type="button"
             :disabled="!canEdit"
-            class="min-h-11 rounded-control bg-brand-soft px-3 text-sm font-bold text-brand disabled:opacity-60"
+            class="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
             @click="openPicker(null)"
           >
-            후보지에 장소 추가
+            <AppIcon name="plus" class="size-4" />장소 추가
           </button>
         </div>
-        <fieldset :disabled="!canEdit">
+        <fieldset :disabled="!canEdit" class="min-w-0">
           <PlanPlaceList :places="plan.candidates" class="mt-1">
             <template #default="{ place }">
               <PlanPlaceActions
@@ -289,12 +291,12 @@ onBeforeUnmount(controller.close)
       <section
         v-for="day in plan.days"
         :key="day.dayNumber"
-        class="rounded-card border border-border p-5 sm:p-6"
+        class="border-b border-border pb-4"
         :aria-labelledby="`plan-day-${day.dayNumber}`"
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 :id="`plan-day-${day.dayNumber}`" class="flex flex-wrap items-baseline gap-2">
-            <span class="text-heading font-bold">DAY {{ day.dayNumber }}</span>
+            <span class="text-lg font-bold">DAY {{ day.dayNumber }}</span>
             <time :datetime="day.date" class="text-sm text-muted">{{
               formatTripDate(day.date)
             }}</time>
@@ -303,20 +305,26 @@ onBeforeUnmount(controller.close)
             type="button"
             :disabled="!canEdit"
             :aria-label="`DAY ${day.dayNumber}에 장소 추가`"
-            class="min-h-11 rounded-control bg-brand-soft px-3 text-sm font-bold text-brand disabled:opacity-60"
+            class="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
             @click="openPicker(day.dayNumber)"
           >
-            장소 추가
+            <AppIcon name="plus" class="size-4" />장소 추가
           </button>
         </div>
-        <fieldset :disabled="!canEdit">
-          <PlanPlaceList :places="day.places" ordered class="mt-1">
+        <fieldset :disabled="!canEdit" class="min-w-0">
+          <PlanPlaceList
+            :places="day.places"
+            ordered
+            :can-reorder="canEdit"
+            class="mt-1"
+            @reorder="(index, offset) => reorder(day, index, offset)"
+          >
             <template #default="{ place, index }">
               <PlanPlaceActions
                 :place="place"
                 :days="plan.days"
-                :can-move-up="index > 0"
-                :can-move-down="index < day.places.length - 1"
+                :index="index"
+                :place-count="day.places.length"
                 @move="movePlace(place.placeId, $event)"
                 @remove="requestRemoval(place)"
                 @reorder="reorder(day, index, $event)"
