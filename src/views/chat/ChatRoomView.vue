@@ -1,9 +1,12 @@
 <script setup>
-import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { fetchChatMessages } from '@/api/chat'
 import { fetchTripDetail } from '@/api/trip'
 import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
+import ChatMessageText from '@/components/chat/ChatMessageText.vue'
+import { useChatConnection } from '@/composables/useChatConnection'
+import { mergeChatMessages, validateChatContent } from '@/utils/chat'
 import { getTripErrorMessage } from '@/utils/trip'
 
 const props = defineProps({ tripId: { type: String, required: true } })
@@ -17,6 +20,15 @@ const isLoadingOlder = ref(false)
 const roomError = ref('')
 const olderError = ref('')
 const canRetryRoom = ref(false)
+const draft = ref('')
+const composerError = ref('')
+const newMessageCount = ref(0)
+const live = useChatConnection(receiveMessage)
+const { state: connectionState, statusMessage, sendError } = live
+const draftLength = computed(() => [...draft.value].length)
+const canSend = computed(
+  () => connectionState.value === 'connected' && !validateChatContent(draft.value)
+)
 let roomRequest
 let previousScrollTop = 0
 
@@ -27,6 +39,7 @@ const messageTime = new Intl.DateTimeFormat('ko-KR', {
 })
 
 function showRoomError(error) {
+  live.disconnect()
   const status = error.response?.status
   roomError.value =
     status === 404
@@ -45,6 +58,7 @@ function scrollTo(area, position) {
 
 async function loadRoom(tripId) {
   roomRequest?.abort()
+  live.disconnect()
   trip.value = null
   messages.value = []
   nextCursor.value = null
@@ -53,6 +67,9 @@ async function loadRoom(tripId) {
   canRetryRoom.value = false
   isLoadingOlder.value = false
   previousScrollTop = 0
+  draft.value = ''
+  composerError.value = ''
+  newMessageCount.value = 0
 
   if (!/^[1-9]\d*$/.test(tripId)) {
     isLoading.value = false
@@ -63,6 +80,8 @@ async function loadRoom(tripId) {
   const request = new AbortController()
   roomRequest = request
   isLoading.value = true
+  // Start connecting alongside REST; merge overlapping events instead of replacing them.
+  live.connect(tripId)
   try {
     const [detail, page] = await Promise.all([
       fetchTripDetail(tripId, { signal: request.signal }),
@@ -70,7 +89,7 @@ async function loadRoom(tripId) {
     ])
     if (request.signal.aborted) return
     trip.value = detail
-    messages.value = page.items
+    messages.value = mergeChatMessages(messages.value, page.items, tripId)
     nextCursor.value = page.hasNext ? (page.nextCursor ?? null) : null
     isLoading.value = false
     await nextTick()
@@ -99,11 +118,7 @@ async function loadOlder() {
 
     const area = scrollArea.value
     const distanceFromBottom = area.scrollHeight - area.scrollTop
-    const seen = new Set(messages.value.map(({ messageId }) => messageId))
-    messages.value = [
-      ...page.items.filter(({ messageId }) => !seen.has(messageId)),
-      ...messages.value,
-    ]
+    messages.value = mergeChatMessages(messages.value, page.items, props.tripId)
     const olderCursor = page.nextCursor ?? null
     nextCursor.value =
       page.hasNext && olderCursor !== null && olderCursor < cursor ? olderCursor : null
@@ -127,7 +142,45 @@ function handleScroll(event) {
   const top = event.currentTarget.scrollTop
   const isNearTop = top < previousScrollTop && top <= 64
   previousScrollTop = top
+  if (event.currentTarget.scrollHeight - top - event.currentTarget.clientHeight <= 48) {
+    newMessageCount.value = 0
+  }
   if (isNearTop && !olderError.value) loadOlder()
+}
+
+async function receiveMessage(message) {
+  const request = roomRequest
+  if (!request || request.signal.aborted) return
+  const area = scrollArea.value
+  const nearBottom = !area || area.scrollHeight - area.scrollTop - area.clientHeight <= 48
+  const top = area?.scrollTop
+  const size = messages.value.length
+  messages.value = mergeChatMessages(messages.value, [message], props.tripId)
+  if (messages.value.length === size) return
+  if (!nearBottom) newMessageCount.value += 1
+  await nextTick()
+  if (request.signal.aborted || !area || area !== scrollArea.value) return
+  scrollTo(area, nearBottom ? area.scrollHeight : top)
+}
+
+function showNewMessages() {
+  const area = scrollArea.value
+  if (area) scrollTo(area, area.scrollHeight)
+  newMessageCount.value = 0
+}
+
+function submitMessage() {
+  composerError.value = validateChatContent(draft.value)
+  if (composerError.value) return
+  // Only the server's broadcast adds a message; publish is not a delivery acknowledgement.
+  if (live.send(draft.value)) draft.value = ''
+}
+
+function handleComposerKeydown(event) {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+    event.preventDefault()
+    submitMessage()
+  }
 }
 
 function messageContent(message) {
@@ -135,7 +188,7 @@ function messageContent(message) {
     case 'TEXT':
       return message.content
     case 'PLACE_SHARE':
-      return message.places[0]?.name || '장소를 공유했어요.'
+      return message.places?.[0]?.name || '장소를 공유했어요.'
     case 'POST_SHARE':
       return message.post?.deleted
         ? '삭제된 게시물이에요.'
@@ -178,12 +231,24 @@ onBeforeUnmount(() => roomRequest?.abort())
         </RouterLink>
       </div>
 
+      <div class="mt-3 flex flex-wrap items-center gap-x-3 rounded-control bg-brand-soft px-4 py-2">
+        <p role="status" class="min-w-0 flex-1 text-sm text-brand">{{ statusMessage }}</p>
+        <button
+          v-if="['disconnected', 'auth-required'].includes(connectionState)"
+          type="button"
+          class="min-h-11 shrink-0 rounded-control px-2 text-sm font-semibold text-brand hover:underline"
+          @click="live.connect(tripId)"
+        >
+          다시 연결
+        </button>
+      </div>
+
       <div
         ref="scrollArea"
         role="region"
         aria-label="채팅 메시지 내역"
         tabindex="0"
-        class="message-history mt-3 h-[min(67dvh,42rem)] overflow-y-auto rounded-card border border-border bg-canvas"
+        class="message-history mt-3 h-[min(50dvh,32rem)] overflow-y-auto rounded-card border border-border bg-canvas"
         @scroll.passive="handleScroll"
       >
         <div v-if="nextCursor !== null" class="px-4 pt-3 text-center">
@@ -214,7 +279,13 @@ onBeforeUnmount(() => roomRequest?.abort())
                   messageTime.format(new Date(message.createdAt))
                 }}</time>
               </div>
+              <ChatMessageText
+                v-if="message.type === 'TEXT'"
+                :message-id="message.messageId"
+                :content="message.content"
+              />
               <p
+                v-else
                 class="mt-1 w-fit rounded-control bg-surface px-3 py-2 text-body whitespace-pre-wrap"
               >
                 {{ messageContent(message) }}
@@ -224,6 +295,46 @@ onBeforeUnmount(() => roomRequest?.abort())
         </ol>
         <p v-else class="p-8 text-center text-body text-muted">아직 나눈 이야기가 없어요.</p>
       </div>
+      <button
+        v-if="newMessageCount"
+        type="button"
+        class="mt-2 min-h-11 rounded-control bg-brand-soft px-4 text-sm font-semibold text-brand"
+        @click="showNewMessages"
+      >
+        새 메시지 {{ newMessageCount }}개 보기
+      </button>
+      <form class="mt-3" @submit.prevent="submitMessage">
+        <label for="chat-message" class="sr-only">메시지</label>
+        <textarea
+          id="chat-message"
+          v-model="draft"
+          rows="2"
+          :disabled="connectionState !== 'connected'"
+          :aria-invalid="draftLength > 1000 || Boolean(composerError)"
+          aria-describedby="chat-composer-hint chat-send-error"
+          placeholder="메시지를 입력해 주세요"
+          class="block min-h-20 w-full min-w-0 resize-y rounded-control border border-border bg-surface px-4 py-3 text-body disabled:bg-canvas"
+          @input="composerError = ''"
+          @keydown="handleComposerKeydown"
+        />
+        <div
+          id="chat-composer-hint"
+          class="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-muted"
+        >
+          <span>Ctrl 또는 ⌘ + Enter로 전송</span>
+          <span :class="{ 'text-danger': draftLength > 1000 }">{{ draftLength }} / 1,000자</span>
+          <button
+            type="submit"
+            :disabled="!canSend"
+            class="min-h-11 rounded-control bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            전송
+          </button>
+        </div>
+        <p id="chat-send-error" role="alert" class="mt-2 text-sm text-danger">
+          {{ composerError || sendError }}
+        </p>
+      </form>
     </section>
   </div>
 </template>
