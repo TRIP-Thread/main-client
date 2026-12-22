@@ -4,7 +4,10 @@ import { getTripErrorMessage } from '../utils/trip.js'
 const REFRESH_INTERVAL = 10_000
 
 // Lifecycle is supplied by useTripList; the controller can test request races independently.
-export function createTripListController(loadErrorMessage, { fetchTrips, waitForPendingReads }) {
+export function createTripListController(
+  loadErrorMessage,
+  { fetchTrips, waitForPendingReads, refreshInterval = () => REFRESH_INTERVAL, fetchAll = false }
+) {
   const trips = ref([])
   const isLoading = ref(true)
   const isRefreshing = ref(false)
@@ -30,7 +33,7 @@ export function createTripListController(loadErrorMessage, { fetchTrips, waitFor
   function scheduleRefresh() {
     clearTimer()
     if (isVisible() && !autoRefreshBlocked) {
-      timer = setTimeout(() => runRequest('refresh', true), REFRESH_INTERVAL)
+      timer = setTimeout(() => runRequest('refresh', true), refreshInterval())
     }
   }
 
@@ -47,13 +50,14 @@ export function createTripListController(loadErrorMessage, { fetchTrips, waitFor
       await waitForPendingReads()
       if (request.signal.aborted) return
       // Refresh every loaded page as one snapshot, preserving load-more depth and server order.
-      const pageCount = mode === 'refresh' ? Math.max(nextPage, 1) : 1
+      const pageCount = fetchAll ? Infinity : mode === 'refresh' ? Math.max(nextPage, 1) : 1
       const items = mode === 'refresh' ? [] : [...trips.value]
       const positions = new Map(items.map(({ tripId }, index) => [String(tripId), index]))
       let data
       for (let index = 0; index < pageCount; index += 1) {
         data = await fetchTrips({
           page: mode === 'refresh' ? index : nextPage,
+          size: fetchAll ? 50 : 20,
           signal: request.signal,
         })
         if (request.signal.aborted) return
@@ -124,6 +128,17 @@ export function createTripListController(loadErrorMessage, { fetchTrips, waitFor
     pause()
   }
 
+  function clear() {
+    stop()
+    trips.value = []
+    nextPage = 0
+    totalElements.value = 0
+    hasNext.value = false
+    errorMessage.value = ''
+    failedMode = null
+    autoRefreshBlocked = false
+  }
+
   return {
     trips,
     isLoading,
@@ -134,5 +149,6 @@ export function createTripListController(loadErrorMessage, { fetchTrips, waitFor
     loadTrips,
     start,
     stop,
+    clear,
   }
 }

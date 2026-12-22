@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
-import { watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useAuthStore } from './auth'
 import { markChatRead } from '@/api/chat'
 
 export const useChatStore = defineStore('chat', () => {
   const pendingReads = new Set()
+  const readRevision = ref(0)
   const controllers = new Set()
   const auth = useAuthStore()
   watch(
@@ -24,7 +25,10 @@ export const useChatStore = defineStore('chat', () => {
     const request = markChatRead(tripId, { signal: controller.signal })
     pendingReads.add(request)
     try {
-      return await request
+      const result = await request
+      controller.signal.throwIfAborted()
+      readRevision.value++
+      return result
     } finally {
       pendingReads.delete(request)
       controllers.delete(controller)
@@ -35,5 +39,5 @@ export const useChatStore = defineStore('chat', () => {
     while (pendingReads.size) await Promise.allSettled(pendingReads)
   }
 
-  return { markRead, waitForPendingReads }
+  return { markRead, waitForPendingReads, readRevision }
 })

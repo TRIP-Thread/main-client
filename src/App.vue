@@ -2,6 +2,8 @@
 import { RouterView } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useChatNotifications } from '@/composables/useChatNotifications'
+useChatNotifications()
 const auth = useAuthStore()
 function canRender(route) {
   return (

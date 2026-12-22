@@ -1,6 +1,8 @@
 <script setup>
 import { RouterLink } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import { useChatNotificationsStore } from '@/stores/chatNotifications'
+const notifications = useChatNotificationsStore()
 
 defineProps({
   activeNav: { type: String, default: '' },
@@ -38,8 +40,24 @@ const items = [
         activeNav === item.key ? 'font-bold text-brand lg:bg-brand-soft' : 'font-medium text-muted',
       ]"
     >
-      <AppIcon :name="item.key" />
+      <span
+        class="relative inline-flex shrink-0"
+        :class="{
+          'mr-3': variant === 'sidebar' && item.key === 'chat' && notifications.unreadTotal > 0,
+        }"
+      >
+        <AppIcon :name="item.key" />
+        <span
+          v-if="item.key === 'chat' && notifications.unreadTotal > 0"
+          class="absolute -top-2 -right-4 min-w-5 rounded-full bg-danger px-1 text-center text-[0.625rem] leading-5 font-bold text-white"
+          aria-hidden="true"
+          >{{ notifications.badge }}</span
+        >
+      </span>
       <span>{{ item.label }}</span>
+      <span v-if="item.key === 'chat' && notifications.unreadTotal > 0" class="sr-only"
+        >읽지 않은 메시지 {{ notifications.unreadTotal }}개</span
+      >
     </RouterLink>
   </nav>
 </template>
