@@ -109,6 +109,13 @@ onBeforeUnmount(() => controller?.abort())
           <AppIcon name="chat" class="size-5" />
           여행 채팅
         </RouterLink>
+        <RouterLink
+          :to="{ name: 'trip-plan', params: { tripId: trip.tripId } }"
+          class="mt-4 ml-2 inline-flex min-h-11 items-center gap-2 rounded-control bg-surface px-4 text-sm font-bold text-brand hover:underline"
+        >
+          <AppIcon name="calendar" class="size-5" />
+          공동 일정
+        </RouterLink>
       </section>
 
       <div class="mt-6 grid items-start gap-4 xl:grid-cols-2">

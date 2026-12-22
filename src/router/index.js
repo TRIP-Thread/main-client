@@ -161,6 +161,19 @@ const routes = [
     },
   },
   {
+    path: '/trips/:tripId/plan',
+    name: 'trip-plan',
+    component: () => import('@/views/plan/TripPlanView.vue'),
+    props: true,
+    meta: {
+      title: '공동 일정',
+      activeNav: 'trip',
+      showBack: true,
+      backTo: '/trips',
+      showBottomNav: false,
+    },
+  },
+  {
     path: '/trips/:tripId/ai',
     name: 'trip-ai-list',
     component: () => import('@/views/ai/AiItineraryListView.vue'),
