@@ -31,6 +31,18 @@ export async function fetchChatMessages(tripId, { beforeMessageId, size = 30, si
   return response.data.data
 }
 
+export async function fetchSharedPlaces(tripId, { page = 0, size = 20, signal } = {}) {
+  if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
+    const { fetchMockSharedPlaces } = await import('@/mocks/trip')
+    return fetchMockSharedPlaces(tripId, { page, size, signal })
+  }
+  const response = await api.get(`/trips/${encodeURIComponent(tripId)}/shared-places`, {
+    params: { page, size },
+    signal,
+  })
+  return response.data.data
+}
+
 export async function markChatRead(tripId) {
   if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
     const { markMockChatRead } = await import('@/mocks/trip')

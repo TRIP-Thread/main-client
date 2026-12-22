@@ -1,4 +1,5 @@
 import { getTripDays } from '@/utils/trip'
+import placeThumbnail from './place-thumbnail.svg'
 
 const latestMockMessage = {
   messageId: 36,
@@ -85,6 +86,60 @@ const mockChatMessages = Array.from({ length: latestMockMessage.messageId }, (_,
     places: [],
   }
 })
+const mockSharedPlaces = Array.from({ length: 24 }, (_, index) => ({
+  placeId: index + 1,
+  name:
+    ['협재해수욕장', '제주 바다 카페', '동문시장', '한림공원', '금능해수욕장'][index] ||
+    `제주 산책 장소 ${index + 1}`,
+  category: ['ATTRACTION', 'CAFE', 'RESTAURANT'][index % 3],
+  thumbnailUrl: placeThumbnail,
+  latitude: 33.39,
+  longitude: 126.24,
+  registration: [
+    { status: 'UNREGISTERED', dayNumber: null },
+    { status: 'CANDIDATE', dayNumber: null },
+    { status: 'DAY', dayNumber: 2 },
+  ][index % 3],
+  lastSharedAt: new Date(
+    Date.parse(latestMockMessage.createdAt) - (index + 1) * 60_000
+  ).toISOString(),
+}))
+// The collection intentionally also includes places shared before the visible history.
+for (const [index, share] of [
+  [31, { type: 'PLACE_SHARE', places: [mockSharedPlaces[0]] }],
+  [
+    32,
+    {
+      type: 'POST_SHARE',
+      post: {
+        postId: 101,
+        deleted: false,
+        authorNickname: '민지',
+        contentPreview: '제주에서 함께 가보고 싶은 곳들이에요.',
+        thumbnailUrl: placeThumbnail,
+      },
+      places: mockSharedPlaces.slice(0, 5),
+    },
+  ],
+  [
+    33,
+    {
+      type: 'POST_SHARE',
+      post: {
+        postId: 102,
+        deleted: true,
+        authorNickname: null,
+        contentPreview: null,
+        thumbnailUrl: null,
+      },
+      places: mockSharedPlaces.slice(3, 5),
+    },
+  ],
+  [34, { type: 'PLACE_SHARE', places: [mockSharedPlaces[0]] }],
+]) {
+  mockChatMessages[index] = { ...mockChatMessages[index], content: null, ...share }
+}
+
 const membersByTrip = {
   1: [currentMember, { ...minji, joinedAt: '2026-12-21T11:00:00+09:00' }],
   2: [
@@ -239,6 +294,14 @@ export async function fetchMockChatMessages(tripId, { beforeMessageId, size, sig
   const items = matches.slice(-size)
   const hasNext = matches.length > size
   return { items, hasNext, nextCursor: hasNext ? items[0].messageId : null }
+}
+
+export async function fetchMockSharedPlaces(tripId, { page, size, signal }) {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  signal?.throwIfAborted()
+  const trip = findTrip(tripId)
+  if (!isCurrentMember(trip)) throw mockError(403, 'TRIP_FORBIDDEN')
+  return paginate(trip.tripId === 2 ? mockSharedPlaces : [], page, size)
 }
 
 export async function markMockChatRead(tripId) {
