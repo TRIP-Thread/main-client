@@ -249,3 +249,32 @@ test('서버가 먼저 만료를 감지하면 새 토큰으로 로그아웃을 �
   assert.equal(auth.accessToken, null)
   assert.equal(redirects.length, 1)
 })
+
+test('소켓 연결 전 만료 토큰은 공통 재발급을 공유하고 세션 식별자는 토큰 회전으로 바뀌지 않는다', async () => {
+  respondWith(() => ({ ...token, expiresInSeconds: 0, accessToken: 'old', user }))
+  await auth.login(credentials)
+  const revision = auth.sessionRevision
+  const pending = Promise.withResolvers()
+  respondWith(() => pending.promise)
+  const first = auth.ensureAccessToken(),
+    second = auth.ensureAccessToken()
+  pending.resolve(token)
+  assert.deepEqual(await Promise.all([first, second]), ['new', 'new'])
+  assert.equal(calls.filter(({ url }) => url === '/auth/reissue').length, 1)
+  assert.equal(auth.sessionRevision, revision)
+  auth.clearSession()
+  assert.equal(auth.sessionRevision, revision + 1)
+  assert.equal(await auth.ensureAccessToken(), null)
+})
+
+test('소켓 인증 준비 중 세션이 해제되면 이전 토큰을 반환하지 않는다', async () => {
+  respondWith(() => ({ ...token, expiresInSeconds: 0, user }))
+  await auth.login(credentials)
+  const pending = Promise.withResolvers()
+  respondWith(() => pending.promise)
+  const preparing = auth.ensureAccessToken()
+  auth.clearSession()
+  pending.resolve(token)
+  assert.equal(await preparing, null)
+  assert.equal(auth.accessToken, null)
+})

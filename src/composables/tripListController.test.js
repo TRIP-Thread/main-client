@@ -25,7 +25,11 @@ const page = (items, pageIndex = 0, hasNext = false) => ({
   totalElements: hasNext ? 60 : pageIndex * 20 + items.length,
 })
 
-function harness(t, fetchPage, { visible = true, waitForPendingReads = async () => {} } = {}) {
+function harness(
+  t,
+  fetchPage,
+  { visible = true, waitForPendingReads = async () => {}, controllerOptions = {} } = {}
+) {
   const previousDocument = Object.getOwnPropertyDescriptor(globalThis, 'document')
   const document = new EventTarget()
   document.visibilityState = visible ? 'visible' : 'hidden'
@@ -38,6 +42,7 @@ function harness(t, fetchPage, { visible = true, waitForPendingReads = async () 
       return fetchPage(request, calls.length)
     },
     waitForPendingReads,
+    ...controllerOptions,
   })
   t.after(() => {
     list.stop()
@@ -245,4 +250,42 @@ test('여러 페이지 재조회 중 중복 여행도 후속 응답으로 갱신
   )
   assert.equal(h.list.trips.value[0].lastMessage.preview, '최신 메시지')
   assert.equal(h.list.trips.value[0].unreadCount, 0)
+})
+
+test('채팅 알림은 모든 페이지를 조회하고 1초 주기로 동일 스냅샷을 갱신한다', async (t) => {
+  const h = harness(
+    t,
+    async ({ page: index, size }) => {
+      assert.equal(size, 50)
+      return index === 0
+        ? page([item(1, '첫 페이지', 2)], 0, true)
+        : page([item(1, '최신 값', 0), item(2, '다음 페이지', 100)], 1)
+    },
+    { controllerOptions: { fetchAll: true, refreshInterval: () => 1000 } }
+  )
+  await h.list.start()
+  assert.deepEqual(
+    h.calls.map(({ page }) => page),
+    [0, 1]
+  )
+  assert.equal(
+    h.list.trips.value.reduce((sum, trip) => sum + trip.unreadCount, 0),
+    100
+  )
+  await h.tick(999)
+  assert.equal(h.calls.length, 2)
+  await h.tick(1)
+  assert.deepEqual(
+    h.calls.map(({ page }) => page),
+    [0, 1, 0, 1]
+  )
+  await h.visibility('hidden')
+  await h.tick(5000)
+  assert.equal(h.calls.length, 4)
+  await h.visibility('visible')
+  assert.equal(h.calls.length, 6)
+  h.list.clear()
+  assert.equal(h.list.trips.value.length, 0)
+  await h.tick(5000)
+  assert.equal(h.calls.length, 6)
 })

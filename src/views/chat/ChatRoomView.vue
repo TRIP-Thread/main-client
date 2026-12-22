@@ -8,18 +8,18 @@ import ChatMessageText from '@/components/chat/ChatMessageText.vue'
 import ChatShareCard from '@/components/chat/ChatShareCard.vue'
 import { useChatConnection } from '@/composables/useChatConnection'
 import { isOwnChatMessage, mergeChatMessages, validateChatContent } from '@/utils/chat'
-import { useSessionStore } from '@/stores/session'
+import { useAuthStore } from '@/stores/auth'
 import { useChatStore } from '@/stores/chat'
 import { getTripErrorMessage } from '@/utils/trip'
 
 const props = defineProps({ tripId: { type: String, required: true } })
-const session = useSessionStore()
+const auth = useAuthStore()
 const chat = useChatStore()
 const readError = ref('')
 let readProgress
 
 function isOwnMessage(message) {
-  return isOwnChatMessage(message, session.currentUser?.userId)
+  return isOwnChatMessage(message, auth.user?.userId)
 }
 
 const trip = ref(null)

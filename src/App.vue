@@ -1,6 +1,20 @@
 <script setup>
 import { RouterView } from 'vue-router'
 import MainLayout from '@/layouts/MainLayout.vue'
+import { useAuthStore } from '@/stores/auth'
+import { useChatNotifications } from '@/composables/useChatNotifications'
+useChatNotifications()
+const auth = useAuthStore()
+function canRender(route) {
+  return (
+    route.meta.public ||
+    auth.isAuthenticated ||
+    (import.meta.env.DEV &&
+      !route.meta.requiresAdmin &&
+      (import.meta.env.VITE_TRIP_MOCK === 'true' ||
+        ['layout-preview', 'layout-detail-preview', 'health'].includes(route.name)))
+  )
+}
 </script>
 
 <template>
@@ -26,7 +40,11 @@ import MainLayout from '@/layouts/MainLayout.vue'
       :show-bottom-nav="route.meta.showBottomNav !== false"
       :brand="route.name === 'home'"
     >
-      <component :is="Component" />
+      <component
+        :is="Component"
+        v-if="canRender(route)"
+        :key="`${auth.sessionRevision}:${auth.user?.userId || ''}`"
+      />
     </MainLayout>
   </RouterView>
 </template>

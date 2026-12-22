@@ -304,8 +304,9 @@ export async function fetchMockSharedPlaces(tripId, { page, size, signal }) {
   return paginate(trip.tripId === 2 ? mockSharedPlaces : [], page, size)
 }
 
-export async function markMockChatRead(tripId) {
+export async function markMockChatRead(tripId, { signal } = {}) {
   await new Promise((resolve) => setTimeout(resolve, 200))
+  signal?.throwIfAborted()
   const trip = findTrip(tripId)
   if (!isCurrentMember(trip)) throw mockError(403, 'TRIP_FORBIDDEN')
   trip.unreadCount = 0
