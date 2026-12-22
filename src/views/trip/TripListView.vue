@@ -4,9 +4,8 @@ import TripCard from '@/components/trip/TripCard.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import { useTripList } from '@/composables/useTripList'
 
-const { trips, isLoading, errorMessage, hasNext, totalElements, loadTrips } = useTripList(
-  '여행 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
-)
+const { trips, isLoading, isRefreshing, errorMessage, hasNext, totalElements, loadTrips } =
+  useTripList('여행 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
 </script>
 
 <template>
@@ -55,7 +54,7 @@ const { trips, isLoading, errorMessage, hasNext, totalElements, loadTrips } = us
         <button
           type="button"
           class="mt-4 min-h-12 rounded-control bg-brand-soft px-5 font-semibold text-brand hover:bg-brand hover:text-white"
-          :disabled="isLoading"
+          :disabled="isLoading || isRefreshing"
           @click="loadTrips"
         >
           다시 시도
@@ -84,6 +83,7 @@ const { trips, isLoading, errorMessage, hasNext, totalElements, loadTrips } = us
         <button
           v-else-if="hasNext"
           type="button"
+          :disabled="isRefreshing"
           class="min-h-12 rounded-control border border-border px-6 text-sm font-semibold text-brand hover:bg-brand-soft"
           @click="loadTrips"
         >

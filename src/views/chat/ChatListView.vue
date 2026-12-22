@@ -3,7 +3,7 @@ import AppIcon from '@/components/common/AppIcon.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import { useTripList } from '@/composables/useTripList'
 
-const { trips, isLoading, errorMessage, hasNext, loadTrips } = useTripList(
+const { trips, isLoading, isRefreshing, errorMessage, hasNext, loadTrips } = useTripList(
   '채팅 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
 )
 </script>
@@ -70,6 +70,7 @@ const { trips, isLoading, errorMessage, hasNext, loadTrips } = useTripList(
         <button
           type="button"
           class="mt-3 min-h-11 rounded-control bg-brand-soft px-4 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+          :disabled="isRefreshing"
           @click="loadTrips"
         >
           다시 시도
@@ -85,6 +86,7 @@ const { trips, isLoading, errorMessage, hasNext, loadTrips } = useTripList(
         <button
           type="button"
           class="min-h-11 rounded-control border border-border px-4 text-sm font-bold text-brand hover:bg-brand-soft"
+          :disabled="isRefreshing"
           @click="loadTrips"
         >
           채팅방 더 불러오기
