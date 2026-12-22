@@ -10,6 +10,7 @@ export const useAuthStore = defineStore('auth', () => {
   const accessToken = ref(null)
   const user = ref(null)
   const initialized = ref(false)
+  const sessionRevision = ref(0)
   const isAuthenticated = computed(() => Boolean(accessToken.value && user.value))
   let expiresAt = 0
   let bootstrapPromise
@@ -33,6 +34,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   function clearSession() {
     generation++
+    sessionRevision.value++
     refreshPromise = null
     clearAccessTokenHeader()
     accessToken.value = null
@@ -66,6 +68,18 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   setAuthHandlers({ refresh: refreshAccessToken, expire: expireSession })
+
+  async function ensureAccessToken() {
+    if (!isAuthenticated.value) return null
+    const start = generation
+    try {
+      if (refreshPromise || Date.now() >= expiresAt) await refreshAccessToken()
+      return start === generation ? accessToken.value : null
+    } catch (error) {
+      if (start === generation) expireSession()
+      throw error
+    }
+  }
 
   async function restoreUser() {
     const start = generation
@@ -138,8 +152,10 @@ export const useAuthStore = defineStore('auth', () => {
     accessToken,
     user,
     initialized,
+    sessionRevision,
     isAuthenticated,
     bootstrapSession,
+    ensureAccessToken,
     login,
     logout,
     setUser,

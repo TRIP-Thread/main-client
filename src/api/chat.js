@@ -43,12 +43,14 @@ export async function fetchSharedPlaces(tripId, { page = 0, size = 20, signal } 
   return response.data.data
 }
 
-export async function markChatRead(tripId) {
+export async function markChatRead(tripId, { signal } = {}) {
   if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
     const { markMockChatRead } = await import('@/mocks/trip')
-    return markMockChatRead(tripId)
+    return markMockChatRead(tripId, { signal })
   }
 
-  const response = await api.post(`/trips/${encodeURIComponent(tripId)}/messages/read`)
+  const response = await api.post(`/trips/${encodeURIComponent(tripId)}/messages/read`, undefined, {
+    signal,
+  })
   return response.data.data
 }

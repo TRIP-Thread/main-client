@@ -1,14 +1,18 @@
-import { onScopeDispose, ref } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
+import { useAuthStore } from '@/stores/auth'
 import { getChatConnectionSettings } from '@/api/chat'
 import { openChatSession } from '@/api/chat-stomp'
 
 export function useChatConnection(onMessage) {
+  const auth = useAuthStore()
   const state = ref('idle')
   const statusMessage = ref('')
   const sendError = ref('')
   let session
+  let generation = 0
 
   function disconnect() {
+    generation++
     session?.disconnect()
     session = null
     state.value = 'idle'
@@ -16,9 +20,12 @@ export function useChatConnection(onMessage) {
     sendError.value = ''
   }
 
-  function connect(tripId) {
+  async function connect(tripId) {
     disconnect()
+    const attempt = generation
     try {
+      await auth.ensureAccessToken()
+      if (attempt !== generation) return
       session = openChatSession({
         tripId,
         ...getChatConnectionSettings(),
@@ -32,6 +39,7 @@ export function useChatConnection(onMessage) {
         },
       })
     } catch {
+      if (attempt !== generation) return
       state.value = 'disconnected'
       statusMessage.value = '실시간 연결 주소를 확인해 주세요.'
     }
@@ -47,5 +55,6 @@ export function useChatConnection(onMessage) {
   }
 
   onScopeDispose(disconnect)
+  watch(() => [auth.sessionRevision, auth.user?.userId], disconnect, { flush: 'sync' })
   return { state, statusMessage, sendError, connect, disconnect, send }
 }
