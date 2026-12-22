@@ -241,6 +241,15 @@ export async function fetchMockChatMessages(tripId, { beforeMessageId, size, sig
   return { items, hasNext, nextCursor: hasNext ? items[0].messageId : null }
 }
 
+export async function markMockChatRead(tripId) {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  const trip = findTrip(tripId)
+  if (!isCurrentMember(trip)) throw mockError(403, 'TRIP_FORBIDDEN')
+  trip.unreadCount = 0
+  const latest = mockChatMessages.filter((message) => message.tripId === trip.tripId).at(-1)
+  return { tripId: trip.tripId, lastReadMessageId: latest?.messageId ?? null }
+}
+
 export async function leaveMockTrip(tripId) {
   await new Promise((resolve) => setTimeout(resolve, 200))
   const trip = findTrip(tripId)

@@ -1,8 +1,10 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { fetchTrips } from '@/api/trip'
+import { useChatStore } from '@/stores/chat'
 import { getTripErrorMessage } from '@/utils/trip'
 
 export function useTripList(loadErrorMessage) {
+  const chat = useChatStore()
   const trips = ref([])
   const isLoading = ref(true)
   const errorMessage = ref('')
@@ -19,6 +21,8 @@ export function useTripList(loadErrorMessage) {
     errorMessage.value = ''
 
     try {
+      await chat.waitForPendingReads()
+      if (request.signal.aborted) return
       const data = await fetchTrips({ page: nextPage, signal: request.signal })
       if (request.signal.aborted) return
       // Offset pages can overlap if another room receives a message between requests.

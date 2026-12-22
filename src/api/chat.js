@@ -30,3 +30,13 @@ export async function fetchChatMessages(tripId, { beforeMessageId, size = 30, si
   })
   return response.data.data
 }
+
+export async function markChatRead(tripId) {
+  if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
+    const { markMockChatRead } = await import('@/mocks/trip')
+    return markMockChatRead(tripId)
+  }
+
+  const response = await api.post(`/trips/${encodeURIComponent(tripId)}/messages/read`)
+  return response.data.data
+}

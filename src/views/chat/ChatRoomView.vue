@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { fetchChatMessages } from '@/api/chat'
 import { fetchTripDetail } from '@/api/trip'
 import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
@@ -8,10 +8,14 @@ import ChatMessageText from '@/components/chat/ChatMessageText.vue'
 import { useChatConnection } from '@/composables/useChatConnection'
 import { isOwnChatMessage, mergeChatMessages, validateChatContent } from '@/utils/chat'
 import { useSessionStore } from '@/stores/session'
+import { useChatStore } from '@/stores/chat'
 import { getTripErrorMessage } from '@/utils/trip'
 
 const props = defineProps({ tripId: { type: String, required: true } })
 const session = useSessionStore()
+const chat = useChatStore()
+const readError = ref('')
+let readProgress
 
 function isOwnMessage(message) {
   return isOwnChatMessage(message, session.currentUser?.userId)
@@ -62,8 +66,55 @@ function scrollTo(area, position) {
   previousScrollTop = area.scrollTop
 }
 
+function isAtLatestMessage() {
+  const area = scrollArea.value
+  return area && area.scrollHeight - area.scrollTop - area.clientHeight <= 48
+}
+
+async function markVisibleMessagesRead(retry = false) {
+  const progress = readProgress
+  const latestId = messages.value.at(-1)?.messageId ?? null
+  if (
+    !progress ||
+    roomRequest?.signal.aborted ||
+    !trip.value ||
+    isLoading.value ||
+    document.visibilityState !== 'visible' ||
+    !isAtLatestMessage() ||
+    progress.lastReadId === latestId ||
+    progress.pending ||
+    (readError.value && !retry)
+  )
+    return
+
+  progress.pending = true
+  readError.value = ''
+  try {
+    await chat.markRead(props.tripId)
+    if (progress !== readProgress || roomRequest?.signal.aborted) return
+    progress.lastReadId = latestId
+  } catch (error) {
+    if (progress === readProgress && !roomRequest?.signal.aborted) {
+      readError.value = getTripErrorMessage(
+        error,
+        '읽음 상태를 저장하지 못했어요. 다시 시도해 주세요.'
+      )
+    }
+  } finally {
+    progress.pending = false
+  }
+  // Coalesce messages received while the acknowledgement was in flight.
+  if (progress === readProgress && !readError.value) markVisibleMessagesRead()
+}
+
+function handleVisibilityChange() {
+  markVisibleMessagesRead()
+}
+
 async function loadRoom(tripId) {
   roomRequest?.abort()
+  readProgress = { lastReadId: undefined, pending: false }
+  readError.value = ''
   live.disconnect()
   trip.value = null
   messages.value = []
@@ -100,7 +151,10 @@ async function loadRoom(tripId) {
     isLoading.value = false
     await nextTick()
     const area = scrollArea.value
-    if (!request.signal.aborted && area) scrollTo(area, area.scrollHeight)
+    if (!request.signal.aborted && area) {
+      scrollTo(area, area.scrollHeight)
+      markVisibleMessagesRead()
+    }
   } catch (error) {
     if (request.signal.aborted) return
     request.abort()
@@ -150,6 +204,7 @@ function handleScroll(event) {
   previousScrollTop = top
   if (event.currentTarget.scrollHeight - top - event.currentTarget.clientHeight <= 48) {
     newMessageCount.value = 0
+    markVisibleMessagesRead()
   }
   if (isNearTop && !olderError.value) loadOlder()
 }
@@ -167,12 +222,14 @@ async function receiveMessage(message) {
   await nextTick()
   if (request.signal.aborted || !area || area !== scrollArea.value) return
   scrollTo(area, nearBottom ? area.scrollHeight : top)
+  if (nearBottom) markVisibleMessagesRead()
 }
 
 function showNewMessages() {
   const area = scrollArea.value
   if (area) scrollTo(area, area.scrollHeight)
   newMessageCount.value = 0
+  markVisibleMessagesRead()
 }
 
 function submitMessage() {
@@ -204,7 +261,11 @@ function messageContent(message) {
 }
 
 watch(() => props.tripId, loadRoom, { immediate: true })
-onBeforeUnmount(() => roomRequest?.abort())
+onMounted(() => document.addEventListener('visibilitychange', handleVisibilityChange))
+onBeforeUnmount(() => {
+  roomRequest?.abort()
+  document.removeEventListener('visibilitychange', handleVisibilityChange)
+})
 </script>
 
 <template>
@@ -245,6 +306,17 @@ onBeforeUnmount(() => roomRequest?.abort())
           @click="live.connect(tripId)"
         >
           다시 연결
+        </button>
+      </div>
+
+      <div v-if="readError" class="mt-2 flex flex-wrap items-center gap-x-3">
+        <p role="alert" class="text-sm text-danger">{{ readError }}</p>
+        <button
+          type="button"
+          class="min-h-11 rounded-control px-2 text-sm font-semibold text-brand hover:underline"
+          @click="markVisibleMessagesRead(true)"
+        >
+          읽음 처리 다시 시도
         </button>
       </div>
 
