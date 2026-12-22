@@ -25,3 +25,22 @@ export function getPlaceRegistrationLabel(registration) {
   }
   return '등록 상태 확인 필요'
 }
+
+// The reorder API requires every place ID in the desired order.
+export function reorderPlanPlaceIds(places, index, offset) {
+  const destination = index + offset
+  if (
+    !Number.isInteger(index) ||
+    !Number.isInteger(offset) ||
+    index < 0 ||
+    index >= places.length ||
+    destination < 0 ||
+    destination >= places.length ||
+    offset === 0
+  )
+    return null
+  const ids = places.map((place) => place.placeId)
+  const [id] = ids.splice(index, 1)
+  ids.splice(destination, 0, id)
+  return ids
+}

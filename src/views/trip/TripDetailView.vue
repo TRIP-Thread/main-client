@@ -69,18 +69,14 @@ onBeforeUnmount(() => controller?.abort())
 </script>
 
 <template>
-  <div>
+  <div class="mx-auto max-w-3xl">
     <TripMockNotice />
 
-    <p
-      v-if="isLoading"
-      role="status"
-      class="rounded-card bg-canvas px-6 py-16 text-center text-muted"
-    >
+    <p v-if="isLoading" role="status" class="px-6 py-16 text-center text-sm text-muted">
       여행방 정보를 불러오는 중이에요.
     </p>
 
-    <div v-else-if="errorMessage" class="rounded-card border border-border p-6 text-center">
+    <div v-else-if="errorMessage" class="px-6 py-12 text-center">
       <p role="alert" class="text-body text-danger">{{ errorMessage }}</p>
       <button
         v-if="canRetry"
@@ -93,100 +89,117 @@ onBeforeUnmount(() => controller?.abort())
     </div>
 
     <template v-else-if="trip">
-      <section aria-labelledby="trip-title" class="rounded-card bg-brand-soft p-5 sm:p-7">
-        <AppIcon name="trip" class="size-7 text-brand" />
-        <h2 id="trip-title" class="mt-3 text-title font-bold">{{ trip.title }}</h2>
-        <p class="mt-2 text-body text-muted">
+      <section aria-labelledby="trip-title" class="pb-5 sm:pb-6">
+        <h2
+          id="trip-title"
+          class="text-title leading-tight font-bold tracking-tight text-ink [overflow-wrap:anywhere]"
+        >
+          {{ trip.title }}
+        </h2>
+        <p class="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
           <time :datetime="trip.startDate">{{ formatTripDate(trip.startDate) }}</time>
-          <span aria-hidden="true"> – </span><span class="sr-only">부터 </span>
+          <span aria-hidden="true">–</span><span class="sr-only">부터</span>
           <time :datetime="trip.endDate">{{ formatTripDate(trip.endDate) }}</time>
-          <span> · {{ trip.totalDays }}일</span>
+          <span>· {{ trip.totalDays }}일</span>
         </p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <RouterLink
-            :to="{ name: 'chat-room', params: { tripId: trip.tripId } }"
-            class="inline-flex min-h-11 items-center gap-2 rounded-control bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover"
-          >
-            <AppIcon name="chat" class="size-5" />
-            여행 채팅
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'trip-plan', params: { tripId: trip.tripId } }"
-            class="inline-flex min-h-11 items-center gap-2 rounded-control bg-surface px-4 text-sm font-bold text-brand hover:underline"
-          >
-            <AppIcon name="calendar" class="size-5" />
-            공동 일정
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'trip-ai-list', params: { tripId: trip.tripId } }"
-            class="inline-flex min-h-11 items-center rounded-control bg-surface px-4 text-sm font-bold text-brand hover:underline"
-          >
-            AI 추천 일정
-          </RouterLink>
-        </div>
       </section>
 
-      <div class="mt-6 grid items-start gap-4 xl:grid-cols-2">
-        <section
-          aria-labelledby="trip-members-title"
-          class="rounded-card border border-border p-5 sm:p-6"
-        >
-          <h3 id="trip-members-title" class="text-heading font-bold">
-            참여 멤버 <span class="ml-1 text-body text-brand">{{ trip.members.length }}명</span>
-          </h3>
-          <ul v-if="trip.members.length" class="mt-3 divide-y divide-border">
-            <li
-              v-for="member in trip.members"
-              :key="member.userId"
-              class="flex items-center gap-3 py-3"
+      <nav aria-label="여행방 기능" class="border-y border-border py-2">
+        <ul class="grid grid-cols-3 divide-x divide-border">
+          <li class="min-w-0">
+            <RouterLink
+              :to="{ name: 'chat-room', params: { tripId: trip.tripId } }"
+              class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-sm font-semibold text-ink hover:bg-canvas hover:text-brand sm:flex-row sm:gap-2"
             >
-              <TripMemberAvatar :image-url="member.profileImageUrl" />
-              <span class="min-w-0 text-body font-semibold">{{ member.nickname }}</span>
-            </li>
-          </ul>
-          <p v-else class="mt-4 text-body text-muted">아직 참여 멤버가 없어요.</p>
-          <TripInvitePanel
-            :key="trip.tripId"
-            :trip="trip"
-            :open-on-entry="openInvite"
-            class="mt-4"
-            @invited="addPendingInvitation"
-          />
-        </section>
+              <AppIcon name="chat" class="size-5 text-brand" />
+              <span>여행 채팅</span>
+            </RouterLink>
+          </li>
+          <li class="min-w-0">
+            <RouterLink
+              :to="{ name: 'trip-plan', params: { tripId: trip.tripId } }"
+              class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-sm font-semibold text-ink hover:bg-canvas hover:text-brand sm:flex-row sm:gap-2"
+            >
+              <AppIcon name="calendar" class="size-5 text-brand" />
+              <span>공동 일정</span>
+            </RouterLink>
+          </li>
+          <li class="min-w-0">
+            <RouterLink
+              :to="{ name: 'trip-ai-list', params: { tripId: trip.tripId } }"
+              class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-sm font-semibold text-ink hover:bg-canvas hover:text-brand sm:flex-row sm:gap-2"
+            >
+              <AppIcon name="trip" class="size-5 text-brand" />
+              <span>AI 추천 일정</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </nav>
 
-        <section
-          aria-labelledby="trip-invitations-title"
-          class="rounded-card border border-border p-5 sm:p-6"
+      <section aria-labelledby="trip-members-title" class="mt-7 sm:mt-8">
+        <TripInvitePanel
+          :key="trip.tripId"
+          :trip="trip"
+          :open-on-entry="openInvite"
+          @invited="addPendingInvitation"
         >
-          <h3 id="trip-invitations-title" class="text-heading font-bold">
-            대기 중인 초대
-            <span class="ml-1 text-body text-brand">{{ trip.pendingInvitations.length }}건</span>
-          </h3>
-          <ul v-if="trip.pendingInvitations.length" class="mt-3 divide-y divide-border">
-            <li
-              v-for="invitation in trip.pendingInvitations"
-              :key="invitation.invitationId"
-              class="flex items-center gap-3 py-3"
-            >
-              <TripMemberAvatar :image-url="invitation.invitee.profileImageUrl" />
-              <div class="min-w-0 grow">
-                <p class="text-body font-semibold">{{ invitation.invitee.nickname }}</p>
-                <p class="text-caption text-muted">{{ invitation.inviter.nickname }}님이 초대</p>
-              </div>
-              <span
-                class="shrink-0 rounded-lg bg-canvas px-2 py-1 text-caption font-semibold text-warning"
-              >
-                수락 대기
-              </span>
-            </li>
-          </ul>
-          <p v-else class="mt-4 text-body text-muted">대기 중인 초대가 없어요.</p>
-        </section>
-      </div>
+          <template #heading>
+            <h3 id="trip-members-title" class="text-lg font-bold">
+              참여 멤버
+              <span class="ml-1 text-sm font-medium text-muted">{{ trip.members.length }}명</span>
+            </h3>
+          </template>
+        </TripInvitePanel>
+        <ul v-if="trip.members.length" class="divide-y divide-border">
+          <li
+            v-for="member in trip.members"
+            :key="member.userId"
+            class="flex min-h-14 items-center gap-3 py-2.5"
+          >
+            <TripMemberAvatar :image-url="member.profileImageUrl" />
+            <span class="min-w-0 text-body font-medium [overflow-wrap:anywhere]">{{
+              member.nickname
+            }}</span>
+          </li>
+        </ul>
+        <p v-else class="py-3 text-sm text-muted">아직 참여 멤버가 없어요.</p>
+      </section>
+
+      <section
+        aria-labelledby="trip-invitations-title"
+        class="mt-5 border-t border-border pt-5 sm:mt-6 sm:pt-6"
+      >
+        <div class="flex items-baseline justify-between gap-3">
+          <h3 id="trip-invitations-title" class="text-lg font-bold">대기 중인 초대</h3>
+          <span class="text-sm text-muted tabular-nums"
+            >{{ trip.pendingInvitations.length }}건</span
+          >
+        </div>
+        <ul v-if="trip.pendingInvitations.length" class="mt-2 divide-y divide-border">
+          <li
+            v-for="invitation in trip.pendingInvitations"
+            :key="invitation.invitationId"
+            class="flex items-center gap-3 py-3"
+          >
+            <TripMemberAvatar :image-url="invitation.invitee.profileImageUrl" />
+            <div class="min-w-0 flex-1">
+              <p class="text-body font-medium [overflow-wrap:anywhere]">
+                {{ invitation.invitee.nickname }}
+              </p>
+              <p class="mt-0.5 text-xs text-muted [overflow-wrap:anywhere]">
+                {{ invitation.inviter.nickname }}님이 초대
+              </p>
+            </div>
+            <span class="shrink-0 text-xs font-medium text-warning">수락 대기</span>
+          </li>
+        </ul>
+        <p v-else class="py-3 text-sm text-muted">대기 중인 초대가 없어요.</p>
+      </section>
+
       <TripLeaveAction
         :key="trip.tripId"
         :trip="trip"
-        class="mt-6 border-t border-border pt-5"
+        class="mt-5 border-t border-border pt-5 sm:mt-6"
         @left="router.replace({ name: 'trips' })"
       />
     </template>

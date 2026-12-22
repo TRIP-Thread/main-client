@@ -1,87 +1,70 @@
 <script setup>
+import { computed } from 'vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import TripLeaveAction from '@/components/trip/TripLeaveAction.vue'
 import { formatTripDate, getTripDays, getTripTiming } from '@/utils/trip'
 
-defineProps({
+const props = defineProps({
   trip: { type: Object, required: true },
 })
 const emit = defineEmits(['left'])
+const timing = computed(() => getTripTiming(props.trip.startDate, props.trip.endDate))
+const days = computed(() => getTripDays(props.trip.startDate, props.trip.endDate))
 </script>
 
 <template>
-  <article
-    class="flex h-full flex-col rounded-card border border-border bg-surface p-5 hover:border-brand sm:p-6"
-  >
+  <article class="min-w-0 py-4 sm:py-5">
     <RouterLink
       :to="{ name: 'trip-detail', params: { tripId: trip.tripId } }"
       :aria-label="`${trip.title} 여행방 상세 보기`"
-      class="group block flex-1 rounded-control"
+      class="group flex min-h-12 items-start gap-3 rounded-md"
     >
-      <div class="flex items-start justify-between gap-3">
-        <span
-          class="inline-flex size-12 items-center justify-center rounded-control bg-brand-soft text-brand"
-        >
-          <AppIcon name="trip" />
-        </span>
-        <span class="rounded-lg bg-canvas px-3 py-1.5 text-caption font-semibold text-brand">
-          {{ getTripTiming(trip.startDate, trip.endDate) }}
-        </span>
-      </div>
-      <h3 class="mt-5 flex items-start justify-between gap-3 text-heading font-bold">
-        <span class="min-w-0">{{ trip.title }}</span>
-        <AppIcon name="arrow" class="mt-1 size-5 shrink-0 text-muted group-hover:text-brand" />
-      </h3>
-      <p class="mt-2 text-sm text-muted">
-        <time :datetime="trip.startDate">{{ formatTripDate(trip.startDate) }}</time>
-        <span aria-hidden="true"> – </span><span class="sr-only">부터 </span>
-        <time :datetime="trip.endDate">{{ formatTripDate(trip.endDate) }}</time>
-      </p>
-      <p class="mt-2 text-sm text-muted">
-        {{ getTripDays(trip.startDate, trip.endDate) }}일 · {{ trip.memberCount }}명 참여
-      </p>
-      <div class="mt-5 border-t border-border pt-4">
-        <div class="flex items-center gap-2 text-caption font-semibold text-muted">
-          <AppIcon name="chat" class="size-4" />
-          최근 이야기
-          <span
-            v-if="trip.unreadCount > 0"
-            class="ml-auto shrink-0 rounded-full bg-brand-soft px-2 py-1 text-brand"
-          >
-            읽지 않음 {{ trip.unreadCount > 99 ? '99+' : trip.unreadCount }}
-          </span>
-        </div>
+      <div class="min-w-0 flex-1">
         <p
-          class="mt-2 line-clamp-2 text-body"
-          :class="trip.lastMessage ? 'text-ink' : 'text-muted'"
+          v-if="timing"
+          class="mb-1 text-xs font-semibold"
+          :class="timing === '지난 여행' ? 'text-muted' : 'text-brand'"
         >
-          {{ trip.lastMessage?.preview || '아직 나눈 이야기가 없어요.' }}
+          {{ timing }}
+        </p>
+        <h3
+          class="text-lg leading-snug font-bold text-ink [overflow-wrap:anywhere] group-hover:text-brand"
+        >
+          {{ trip.title }}
+        </h3>
+        <p class="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+          <time :datetime="trip.startDate">{{ formatTripDate(trip.startDate) }}</time>
+          <span aria-hidden="true">–</span><span class="sr-only">부터</span>
+          <time :datetime="trip.endDate">{{ formatTripDate(trip.endDate) }}</time>
+          <span v-if="days">· {{ days }}일</span>
+          <span>· {{ trip.memberCount }}명</span>
         </p>
       </div>
+      <AppIcon name="chevron" class="mt-2 size-5 text-muted group-hover:text-brand" />
     </RouterLink>
-    <div class="mt-5 grid grid-cols-2 gap-2 border-t border-border pt-4">
+    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5">
       <RouterLink
         :to="{ name: 'trip-plan', params: { tripId: trip.tripId } }"
         :aria-label="`${trip.title} 공동 일정 보기`"
-        class="flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-2 py-3 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-muted hover:text-brand"
       >
-        <AppIcon name="calendar" class="size-5 shrink-0" />
-        공동 일정
+        <AppIcon name="calendar" class="size-4" />공동 일정
       </RouterLink>
       <RouterLink
         :to="{ name: 'chat-room', params: { tripId: trip.tripId } }"
         :aria-label="`${trip.title} 채팅방으로 이동`"
-        class="flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-2 py-3 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+        class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-semibold text-brand hover:underline"
       >
-        <AppIcon name="chat" class="size-5 shrink-0" />
-        여행 채팅
+        <AppIcon name="chat" class="size-4" />여행 채팅
+        <span
+          v-if="trip.unreadCount > 0"
+          class="rounded-full bg-brand px-1.5 py-0.5 text-xs leading-none font-bold text-white tabular-nums"
+        >
+          <span class="sr-only">읽지 않은 메시지 </span
+          >{{ trip.unreadCount > 99 ? '99+' : trip.unreadCount }}
+        </span>
       </RouterLink>
-      <TripLeaveAction
-        :trip="trip"
-        context="list"
-        class="col-span-2 justify-self-end"
-        @left="emit('left', $event)"
-      />
+      <TripLeaveAction :trip="trip" context="list" class="ml-auto" @left="emit('left', $event)" />
     </div>
   </article>
 </template>

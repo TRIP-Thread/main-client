@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { sendInvitation } from '@/api/invitation'
 import { searchUsers } from '@/api/user'
+import AppIcon from '@/components/common/AppIcon.vue'
 import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
 import { getInviteeErrorMessage } from '@/utils/invitation'
 import { getTripErrorMessage } from '@/utils/trip'
@@ -132,18 +133,22 @@ onBeforeUnmount(() => {
 
 <template>
   <div>
-    <button
-      type="button"
-      aria-controls="trip-invite-form"
-      :aria-expanded="isOpen"
-      :disabled="isSending"
-      class="min-h-11 rounded-control bg-brand-soft px-4 text-sm font-bold text-brand hover:bg-brand hover:text-white disabled:opacity-60"
-      @click="isOpen ? (isOpen = false) : openPanel()"
-    >
-      {{ isOpen ? '초대 닫기' : '멤버 초대' }}
-    </button>
+    <div class="flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <slot name="heading" />
+      <button
+        type="button"
+        aria-controls="trip-invite-form"
+        :aria-expanded="isOpen"
+        :disabled="isSending"
+        class="ml-auto inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-2 text-sm font-semibold text-brand hover:bg-brand-soft disabled:opacity-60"
+        @click="isOpen ? (isOpen = false) : openPanel()"
+      >
+        <AppIcon :name="isOpen ? 'close' : 'plus'" class="size-4" />
+        {{ isOpen ? '초대 닫기' : '멤버 초대' }}
+      </button>
+    </div>
 
-    <div v-show="isOpen" id="trip-invite-form" class="mt-4 border-t border-border pt-4">
+    <div v-show="isOpen" id="trip-invite-form" class="mb-3 border-y border-border py-4">
       <form @submit.prevent="submitSearch">
         <label for="invite-nickname" class="text-sm font-semibold">닉네임 검색</label>
         <div class="mt-2 flex gap-2">
@@ -155,12 +160,12 @@ onBeforeUnmount(() => {
             autocomplete="off"
             placeholder="닉네임 입력"
             :disabled="isSending"
-            class="min-h-11 min-w-0 grow rounded-control border border-border px-3 text-body"
+            class="min-h-11 min-w-0 grow rounded-control border border-border bg-canvas px-3 text-body"
           />
           <button
             type="submit"
             :disabled="isSending || !nickname.trim()"
-            class="shrink-0 rounded-control border border-border px-4 text-sm font-bold text-brand hover:bg-brand-soft disabled:opacity-60"
+            class="shrink-0 rounded-control bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
           >
             검색
           </button>
@@ -217,7 +222,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <div v-if="selected.size" class="mt-4 rounded-control bg-canvas p-3">
+      <div v-if="selected.size" class="mt-4 border-t border-border pt-3">
         <h4 class="text-sm font-semibold">선택한 멤버 {{ selected.size }}명</h4>
         <ul class="mt-2 flex flex-wrap gap-2">
           <li v-for="user in selected.values()" :key="user.userId" class="max-w-full">
@@ -225,7 +230,7 @@ onBeforeUnmount(() => {
               type="button"
               :disabled="isSending"
               :aria-label="`${user.nickname} 선택 해제`"
-              class="min-h-11 rounded-control border border-border bg-surface px-3 text-sm"
+              class="min-h-11 rounded-full border border-border px-3 text-sm hover:bg-canvas"
               @click="toggleUser(user, false)"
             >
               {{ user.nickname }} <span aria-hidden="true">×</span>

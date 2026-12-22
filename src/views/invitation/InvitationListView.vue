@@ -8,9 +8,9 @@ import { formatTripDate, getTripErrorMessage } from '@/utils/trip'
 
 const tabs = { received: '받은 초대', sent: '보낸 초대' }
 const statuses = {
-  PENDING: { label: '수락 대기', tone: 'bg-canvas text-warning' },
-  ACCEPTED: { label: '수락', tone: 'bg-brand-soft text-success' },
-  REJECTED: { label: '거절', tone: 'bg-canvas text-muted' },
+  PENDING: { label: '수락 대기', tone: 'text-warning' },
+  ACCEPTED: { label: '수락', tone: 'text-success' },
+  REJECTED: { label: '거절', tone: 'text-muted' },
 }
 const staleErrors = {
   INV_NOT_FOUND: '이 초대를 찾을 수 없어요.',
@@ -139,22 +139,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div>
+  <div class="mx-auto max-w-3xl">
     <TripMockNotice />
 
-    <div
-      role="group"
-      aria-label="초대 목록 선택"
-      class="grid max-w-md grid-cols-2 gap-1 rounded-control bg-canvas p-1"
-    >
+    <div role="group" aria-label="초대 목록 선택" class="grid grid-cols-2 border-b border-border">
       <button
         v-for="(label, direction) in tabs"
         :key="direction"
         type="button"
         :aria-pressed="tab === direction"
         :disabled="activeAction !== null"
-        class="min-h-11 rounded-control px-3 text-sm font-bold"
-        :class="tab === direction ? 'bg-surface text-brand shadow-sm' : 'text-muted hover:text-ink'"
+        class="-mb-px min-h-12 border-b-2 px-3 text-sm font-semibold disabled:opacity-60"
+        :class="
+          tab === direction
+            ? 'border-brand text-brand'
+            : 'border-transparent text-muted hover:text-ink'
+        "
         @click="selectTab(direction)"
       >
         {{ label }}
@@ -183,22 +183,24 @@ onBeforeUnmount(() => {
       {{ actionError }}
     </p>
 
-    <section :aria-label="`${tabs[tab]} 목록`" class="mt-5">
-      <ul v-if="invitations.length" class="grid gap-3">
+    <section :aria-label="`${tabs[tab]} 목록`" class="mt-1">
+      <ul v-if="invitations.length" class="divide-y divide-border border-b border-border">
         <li
           v-for="invitation in invitations"
           :key="invitation.invitationId"
-          class="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border p-4 sm:p-5"
+          class="flex min-w-0 flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:py-5"
         >
-          <div class="flex min-w-0 items-center gap-3">
+          <div class="flex min-w-0 flex-1 items-start gap-3">
             <TripMemberAvatar :image-url="otherUser(invitation).profileImageUrl" />
             <div class="min-w-0">
-              <h2 class="text-base font-bold">{{ invitation.tripTitle }}</h2>
+              <h2 class="text-base leading-snug font-bold [overflow-wrap:anywhere]">
+                {{ invitation.tripTitle }}
+              </h2>
               <p class="mt-1 text-sm text-muted">
                 {{ otherUser(invitation).nickname
                 }}{{ tab === 'received' ? '님이 보낸 초대' : '님에게 보낸 초대' }}
               </p>
-              <p class="mt-1 text-caption text-muted">
+              <p class="mt-1 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
                 <time :datetime="invitation.startDate">{{
                   formatTripDate(invitation.startDate)
                 }}</time>
@@ -208,12 +210,12 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="ml-13 flex flex-wrap items-center gap-2 sm:ml-0 sm:shrink-0 sm:justify-end">
             <template v-if="tab === 'received'">
               <button
                 type="button"
                 :disabled="activeAction !== null || isLoading"
-                class="min-h-11 rounded-control border border-border px-4 text-sm font-semibold disabled:opacity-60"
+                class="min-h-11 flex-1 rounded-md border border-border px-3 text-sm font-medium text-muted hover:bg-canvas disabled:opacity-60 sm:flex-none"
                 @click="handleInvitation(invitation, 'reject')"
               >
                 거절
@@ -221,7 +223,7 @@ onBeforeUnmount(() => {
               <button
                 type="button"
                 :disabled="activeAction !== null || isLoading"
-                class="min-h-11 rounded-control bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+                class="min-h-11 flex-1 rounded-md bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60 sm:flex-none"
                 @click="handleInvitation(invitation, 'accept')"
               >
                 수락
@@ -229,8 +231,8 @@ onBeforeUnmount(() => {
             </template>
             <template v-else>
               <span
-                class="rounded-lg px-3 py-1.5 text-caption font-semibold"
-                :class="statuses[invitation.status]?.tone"
+                class="text-xs font-semibold"
+                :class="statuses[invitation.status]?.tone || 'text-muted'"
               >
                 {{ statuses[invitation.status]?.label || '상태 확인 필요' }}
               </span>
@@ -241,7 +243,7 @@ onBeforeUnmount(() => {
                 "
                 type="button"
                 :disabled="activeAction !== null || isLoading"
-                class="min-h-11 rounded-control border border-border px-4 text-sm font-bold text-brand hover:bg-brand-soft disabled:opacity-60"
+                class="min-h-11 rounded-md px-2 text-sm font-semibold text-brand hover:underline disabled:opacity-60"
                 @click="handleInvitation(invitation, 'resend')"
               >
                 다시 초대
@@ -271,10 +273,7 @@ onBeforeUnmount(() => {
           다시 시도
         </button>
       </div>
-      <p
-        v-else-if="!invitations.length"
-        class="rounded-card bg-canvas px-6 py-12 text-center text-body text-muted"
-      >
+      <p v-else-if="!invitations.length" class="px-6 py-16 text-center text-sm text-muted">
         {{ tab === 'received' ? '받은 초대가 없어요.' : '보낸 초대가 없어요.' }}
       </p>
       <div v-else-if="hasNext" class="mt-4 text-center">
