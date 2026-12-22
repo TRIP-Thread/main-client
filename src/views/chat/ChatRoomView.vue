@@ -79,6 +79,7 @@ async function markVisibleMessagesRead(retry = false) {
     roomRequest?.signal.aborted ||
     !trip.value ||
     isLoading.value ||
+    isLoadingOlder.value ||
     document.visibilityState !== 'visible' ||
     !isAtLatestMessage() ||
     progress.lastReadId === latestId ||
@@ -183,10 +184,12 @@ async function loadOlder() {
     nextCursor.value =
       page.hasNext && olderCursor !== null && olderCursor < cursor ? olderCursor : null
     olderError.value = ''
-    isLoadingOlder.value = false
     // Measure before prepending so scrolling during the request also keeps its place.
     await nextTick()
-    if (!request.signal.aborted) scrollTo(area, area.scrollHeight - distanceFromBottom)
+    if (!request.signal.aborted) {
+      scrollTo(area, area.scrollHeight - distanceFromBottom)
+      isLoadingOlder.value = false
+    }
   } catch (error) {
     if (request.signal.aborted) return
     isLoadingOlder.value = false
@@ -202,7 +205,7 @@ function handleScroll(event) {
   const top = event.currentTarget.scrollTop
   const isNearTop = top < previousScrollTop && top <= 64
   previousScrollTop = top
-  if (event.currentTarget.scrollHeight - top - event.currentTarget.clientHeight <= 48) {
+  if (!isLoadingOlder.value && isAtLatestMessage()) {
     newMessageCount.value = 0
     markVisibleMessagesRead()
   }
@@ -214,15 +217,16 @@ async function receiveMessage(message) {
   if (!request || request.signal.aborted) return
   const area = scrollArea.value
   const nearBottom = !area || area.scrollHeight - area.scrollTop - area.clientHeight <= 48
+  const followLatest = nearBottom && !isLoadingOlder.value
   const top = area?.scrollTop
   const size = messages.value.length
   messages.value = mergeChatMessages(messages.value, [message], props.tripId)
   if (messages.value.length === size) return
-  if (!nearBottom) newMessageCount.value += 1
+  if (!followLatest) newMessageCount.value += 1
   await nextTick()
   if (request.signal.aborted || !area || area !== scrollArea.value) return
-  scrollTo(area, nearBottom ? area.scrollHeight : top)
-  if (nearBottom) markVisibleMessagesRead()
+  scrollTo(area, followLatest ? area.scrollHeight : top)
+  if (followLatest) markVisibleMessagesRead()
 }
 
 function showNewMessages() {
