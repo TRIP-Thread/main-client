@@ -1,4 +1,22 @@
 import api from './axios'
+import { resolveChatSocketUrl } from '@/utils/chat'
+
+export function getChatConnectionSettings() {
+  // Use the common HTTP client's in-memory authentication, never separate token storage.
+  const headers = api.defaults.headers
+  return {
+    authorization:
+      headers.common?.Authorization ||
+      headers.common?.authorization ||
+      headers.Authorization ||
+      headers.authorization,
+    url: resolveChatSocketUrl(
+      api.defaults.baseURL,
+      window.location.href,
+      import.meta.env.VITE_WS_URL
+    ),
+  }
+}
 
 export async function fetchChatMessages(tripId, { beforeMessageId, size = 30, signal } = {}) {
   if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
