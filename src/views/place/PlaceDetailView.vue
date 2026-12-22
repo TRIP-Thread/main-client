@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { bookmarkPlace, fetchPlaceDetail, fetchPlacePosts, unbookmarkPlace } from '@/api/place'
+import TripShareDialog from '@/components/chat/TripShareDialog.vue'
+import TripShareFeedback from '@/components/chat/TripShareFeedback.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import PlaceAiSummaryCard from '@/components/place/PlaceAiSummaryCard.vue'
-import PlaceCrossDomainActionHost from '@/components/place/PlaceCrossDomainActionHost.vue'
 import PlanPlaceDialog from '@/components/plan/PlanPlaceDialog.vue'
 import { useKakaoMap } from '@/composables/useKakaoMap'
 import { resolveAssetUrl } from '@/utils/asset'
@@ -46,6 +47,7 @@ const failedPostImages = ref(new Set())
 
 const crossModalMode = ref(null)
 const planFeedback = ref('')
+const sharedTrip = ref(null)
 const mapContainer = ref(null)
 
 let detailController = null
@@ -169,6 +171,7 @@ async function loadPlaceDetail() {
   bookmarkError.value = ''
   crossModalMode.value = null
   planFeedback.value = ''
+  sharedTrip.value = null
 
   posts.value = []
   postsTotal.value = 0
@@ -256,6 +259,7 @@ async function handleToggleBookmark() {
 function openCrossDomainAction(mode) {
   if (!place.value) return
   if (mode === 'plan') planFeedback.value = ''
+  if (mode === 'share') sharedTrip.value = null
   crossModalMode.value = mode
 }
 
@@ -431,6 +435,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
+        <TripShareFeedback v-if="sharedTrip" :trip="sharedTrip" class="mt-3" />
         <p
           v-if="planFeedback"
           role="status"
@@ -627,10 +632,10 @@ onBeforeUnmount(() => {
         @completed="planFeedback = $event"
         @close="crossModalMode = null"
       />
-      <PlaceCrossDomainActionHost
-        v-else
-        :mode="crossModalMode"
-        :share-payload="sharePayload"
+      <TripShareDialog
+        v-else-if="crossModalMode === 'share'"
+        :target="sharePayload"
+        @shared="sharedTrip = $event"
         @close="crossModalMode = null"
       />
     </article>

@@ -1,5 +1,15 @@
-import api from './axios'
-import { resolveChatSocketUrl } from '@/utils/chat'
+import api from './axios.js'
+import { resolveChatSocketUrl } from '../utils/chat.js'
+
+export async function shareChatMessage(tripId, target, { signal } = {}) {
+  const { type } = target
+  const payload =
+    type === 'PLACE_SHARE' ? { type, placeId: target.placeId } : { type, postId: target.postId }
+  const response = await api.post(`/trips/${encodeURIComponent(tripId)}/messages/share`, payload, {
+    signal,
+  })
+  return response.data.data
+}
 
 export function getChatConnectionSettings() {
   // Use the common HTTP client's in-memory authentication, never separate token storage.

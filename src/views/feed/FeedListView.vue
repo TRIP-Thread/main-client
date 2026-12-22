@@ -1,9 +1,10 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { fetchFeedPosts } from '@/api/feed'
+import TripShareDialog from '@/components/chat/TripShareDialog.vue'
+import TripShareFeedback from '@/components/chat/TripShareFeedback.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import FeedCard from '@/components/feed/FeedCard.vue'
-import FeedShareActionHost from '@/components/feed/FeedShareActionHost.vue'
 import { getFeedErrorMessage, mergeFeedPosts } from '@/utils/feed'
 
 const PAGE_SIZE = 20
@@ -16,8 +17,8 @@ const isLoadingMore = ref(false)
 const errorMessage = ref('')
 const loadMoreError = ref('')
 const statusNotice = ref('')
-const shareOpen = ref(false)
 const shareTarget = ref(null)
+const sharedTrip = ref(null)
 
 let controller = null
 
@@ -90,8 +91,8 @@ function handlePostDeleted() {
 }
 
 function openShareModal(target) {
+  sharedTrip.value = null
   shareTarget.value = target
-  shareOpen.value = true
 }
 
 function dismissNotice() {
@@ -114,6 +115,7 @@ onBeforeUnmount(() => {
 <template>
   <section aria-labelledby="feed-list-heading" class="mx-auto w-full max-w-2xl pb-20">
     <h2 id="feed-list-heading" class="sr-only">여행 피드 목록</h2>
+    <TripShareFeedback v-if="sharedTrip" :trip="sharedTrip" class="sticky top-2 z-10 mb-4" />
 
     <div
       v-if="statusNotice"
@@ -244,7 +246,12 @@ onBeforeUnmount(() => {
       <AppIcon name="plus" class="size-7" />
     </RouterLink>
 
-    <FeedShareActionHost v-model:open="shareOpen" :target="shareTarget" />
+    <TripShareDialog
+      v-if="shareTarget"
+      :target="shareTarget"
+      @shared="sharedTrip = $event"
+      @close="shareTarget = null"
+    />
   </section>
 </template>
 
