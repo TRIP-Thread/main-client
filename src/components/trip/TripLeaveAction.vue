@@ -81,7 +81,12 @@ onBeforeUnmount(() => {
     <button
       type="button"
       :aria-label="`${triggerLabel} · ${trip.title}`"
-      class="min-h-11 rounded-control border border-danger/30 px-4 text-sm font-bold text-danger hover:bg-danger/5"
+      class="min-h-11 rounded-control text-sm"
+      :class="
+        isList
+          ? 'px-1 font-medium text-muted hover:text-danger'
+          : 'border border-danger/30 px-4 font-bold text-danger hover:bg-danger/5'
+      "
       @click="openDialog"
     >
       {{ triggerLabel }}

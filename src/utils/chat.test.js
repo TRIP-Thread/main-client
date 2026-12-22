@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  formatChatListTime,
   isOwnChatMessage,
   collapseChatContent,
   isLongChatContent,
@@ -71,4 +72,12 @@ test('API 호스트에서 WS 주소를 구하고 HTTPS에서는 WSS를 사용한
   assert.throws(() =>
     resolveChatSocketUrl('', 'https://trip.example', 'wss://socket.example/ws/chat?token=secret')
   )
+})
+
+test('채팅 목록은 서울 기준 오늘의 시간과 지난 날짜를 구분하며 잘못된 값을 표시하지 않는다', () => {
+  const now = new Date('2026-12-22T16:00:00Z')
+  assert.equal(formatChatListTime('2026-12-23T00:10:00+09:00', now), '오전 12:10')
+  assert.equal(formatChatListTime('2026-12-22T23:50:00+09:00', now), '26. 12. 22.')
+  assert.equal(formatChatListTime(null, now), '')
+  assert.equal(formatChatListTime('invalid', now), '')
 })

@@ -24,33 +24,26 @@ function handleTripLeft({ tripId, title }) {
 </script>
 
 <template>
-  <div>
+  <div class="mx-auto max-w-3xl">
     <TripMockNotice />
     <section aria-labelledby="trip-list-title">
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 id="trip-list-title" class="text-heading font-bold">함께 준비하는 여행</h2>
-          <p class="mt-2 text-sm text-muted">
-            {{
-              trips.length
-                ? `참여 중인 여행 ${totalElements}개`
-                : '동행과 함께 새로운 여행을 계획해 보세요.'
-            }}
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-2">
+      <div
+        class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border pb-3"
+      >
+        <h2 id="trip-list-title" class="text-base font-semibold text-ink">
+          {{ trips.length ? `전체 ${totalElements}개` : '여행 목록' }}
+        </h2>
+        <div class="flex flex-wrap items-center gap-2">
           <RouterLink
             :to="{ name: 'trip-invitations' }"
-            class="inline-flex min-h-12 items-center rounded-control border border-border px-4 text-sm font-bold text-brand hover:bg-brand-soft"
+            class="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-semibold text-muted hover:text-brand"
+            >초대 관리</RouterLink
           >
-            초대 관리
-          </RouterLink>
           <RouterLink
             :to="{ name: 'trip-create' }"
-            class="inline-flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-5 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+            class="inline-flex min-h-11 items-center justify-center gap-1 rounded-control bg-brand px-3 text-sm font-semibold text-white hover:bg-brand-hover"
+            ><AppIcon name="plus" class="size-4" />새 여행</RouterLink
           >
-            <span class="text-xl" aria-hidden="true">+</span> 새 여행
-          </RouterLink>
         </div>
       </div>
 
@@ -61,13 +54,13 @@ function handleTripLeft({ tripId, title }) {
       >
         ‘{{ leftTripTitle }}’에서 나갔어요.
       </p>
-      <div v-if="trips.length" class="mt-6 grid gap-4 xl:grid-cols-2">
+      <div v-if="trips.length" class="divide-y divide-border border-b border-border">
         <TripCard v-for="trip in trips" :key="trip.tripId" :trip="trip" @left="handleTripLeft" />
       </div>
       <div
         v-if="isLoading && !trips.length"
         role="status"
-        class="mt-6 rounded-card bg-canvas px-6 py-16 text-center text-muted"
+        class="px-6 py-16 text-center text-sm text-muted"
       >
         여행 목록을 불러오는 중이에요.
       </div>
@@ -84,13 +77,12 @@ function handleTripLeft({ tripId, title }) {
       </div>
       <div
         v-if="!isLoading && !errorMessage && !trips.length"
-        class="mt-8 flex min-h-[45dvh] flex-col items-center justify-center rounded-card bg-canvas px-6 py-12 text-center"
+        class="flex min-h-[40dvh] flex-col items-center justify-center px-6 py-12 text-center"
       >
-        <span
-          class="mb-5 inline-flex size-16 items-center justify-center rounded-2xl bg-brand-soft text-brand"
+        <span class="mb-4 inline-flex size-12 items-center justify-center text-muted"
           ><AppIcon name="trip" class="size-8"
         /></span>
-        <h3 class="text-heading font-bold">아직 함께하는 여행이 없어요</h3>
+        <h3 class="text-lg font-bold">아직 함께하는 여행이 없어요</h3>
         <p class="mt-3 text-body text-muted">여행 이름과 기간을 정하고 첫 여행을 만들어 보세요.</p>
         <RouterLink
           :to="{ name: 'trip-create' }"

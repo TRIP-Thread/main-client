@@ -1,3 +1,20 @@
+const chatListDate = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  dateStyle: 'short',
+})
+const chatListTime = new Intl.DateTimeFormat('ko-KR', {
+  timeZone: 'Asia/Seoul',
+  timeStyle: 'short',
+})
+
+export function formatChatListTime(value, now = new Date()) {
+  if (typeof value !== 'string' || !Number.isFinite(Date.parse(value))) return ''
+  const date = new Date(value)
+  return chatListDate.format(date) === chatListDate.format(now)
+    ? chatListTime.format(date)
+    : chatListDate.format(date)
+}
+
 export function validateChatContent(content) {
   if (!content.trim()) return '공백만 있는 메시지는 보낼 수 없어요.'
   if ([...content].length > 1000) return '메시지는 1,000자 이내로 입력해 주세요.'
