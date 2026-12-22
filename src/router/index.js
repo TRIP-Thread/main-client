@@ -80,13 +80,21 @@ const routes = [
   {
     path: '/places',
     name: 'places',
-    component: ComingSoonView,
-    props: {
-      icon: 'place',
-      title: '어디로 떠나볼까요?',
-      description: '가보고 싶은 장소를 발견하고 나만의 여행에 담아보세요.',
-    },
+    component: () => import('@/views/place/PlaceExploreView.vue'),
     meta: { title: '장소 탐색', activeNav: 'place' },
+  },
+  {
+    path: '/places/:placeId',
+    name: 'place-detail',
+    component: () => import('@/views/place/PlaceDetailView.vue'),
+    props: true,
+    meta: {
+      title: '장소 상세',
+      activeNav: 'place',
+      showBack: true,
+      backTo: '/places',
+      showBottomNav: false,
+    },
   },
   {
     path: '/trips',
