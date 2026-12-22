@@ -9,6 +9,19 @@ export async function fetchPlan(tripId, { signal } = {}) {
   return response.data.data
 }
 
+export async function applyAiItinerary(
+  tripId,
+  { aiItineraryId, expectedVersion },
+  { signal } = {}
+) {
+  const response = await api.post(
+    `${planPath(tripId)}/apply-ai`,
+    { aiItineraryId, expectedVersion },
+    { signal }
+  )
+  return response.data.data
+}
+
 export async function addPlanPlace(
   tripId,
   { placeId, dayNumber, expectedVersion },
