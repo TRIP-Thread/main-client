@@ -3,6 +3,11 @@ import ComingSoonView from '@/views/common/ComingSoonView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { loginLocation, safeRedirect } from '@/utils/redirect'
 
+const authViews = {
+  signup: () => import('@/views/auth/SignupView.vue'),
+  'password-reset': () => import('@/views/auth/PasswordResetView.vue'),
+}
+
 const routes = [
   {
     path: '/login',
@@ -17,9 +22,9 @@ const routes = [
   ].map(([name, title, icon, description]) => ({
     path: `/${name}`,
     name,
-    component: ComingSoonView,
-    props: { icon, title, description },
-    meta: { title, layout: 'bare', public: true },
+    component: authViews[name] ?? ComingSoonView,
+    props: authViews[name] ? undefined : { icon, title, description },
+    meta: { title, layout: 'bare', public: true, ...(authViews[name] && { guestOnly: true }) },
   })),
   {
     path: '/',
