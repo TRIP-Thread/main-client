@@ -2,19 +2,6 @@ export function getPlaceCategoryLabel(category) {
   return { ATTRACTION: '관광지', CAFE: '카페', RESTAURANT: '음식점' }[category] || '장소'
 }
 
-export function getPlaceRegistrationLabel(registration) {
-  if (registration?.status === 'UNREGISTERED') return '미등록'
-  if (registration?.status === 'CANDIDATE') return '후보지'
-  if (
-    registration?.status === 'DAY' &&
-    Number.isInteger(registration.dayNumber) &&
-    registration.dayNumber > 0
-  ) {
-    return `DAY ${registration.dayNumber}`
-  }
-  return '등록 상태 확인 필요'
-}
-
 export function uniqueChatPlaces(places = []) {
   const result = new Map()
   for (const place of places) {

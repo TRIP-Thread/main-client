@@ -3,12 +3,16 @@ import { onBeforeUnmount, watch } from 'vue'
 import { fetchSharedPlaces } from '@/api/chat'
 import { fetchTripDetail } from '@/api/trip'
 import ChatPlaceCard from '@/components/chat/ChatPlaceCard.vue'
+import PlanPlaceDialog from '@/components/plan/PlanPlaceDialog.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import { createSharedPlacesController } from '@/composables/sharedPlacesController'
+import { useChatPlanPlaces } from '@/composables/useChatPlanPlaces'
 
 const props = defineProps({ tripId: { type: String, required: true } })
 const list = createSharedPlacesController({ fetchSharedPlaces, fetchTripDetail })
 const { trip, places, isLoading, errorMessage, canRetry, hasNext } = list
+const { action, registrations, feedback, openAction, updateRegistrations, reset } =
+  useChatPlanPlaces()
 const dateFormat = new Intl.DateTimeFormat('ko-KR', {
   timeZone: 'Asia/Seoul',
   dateStyle: 'short',
@@ -19,7 +23,20 @@ function sharedTime(value) {
     ? dateFormat.format(new Date(value))
     : '공유 시각 확인 필요'
 }
-watch(() => props.tripId, list.open, { immediate: true })
+
+function refreshPlaces() {
+  reset()
+  return list.refresh()
+}
+
+watch(
+  () => props.tripId,
+  (tripId) => {
+    reset()
+    list.open(tripId)
+  },
+  { immediate: true }
+)
 onBeforeUnmount(list.close)
 </script>
 
@@ -40,14 +57,23 @@ onBeforeUnmount(list.close)
           type="button"
           :disabled="isLoading"
           class="min-h-11 rounded-control bg-brand-soft px-4 text-sm font-bold text-brand disabled:opacity-60"
-          @click="list.refresh"
+          @click="refreshPlaces"
         >
           새로고침
         </button>
       </div>
+      <p v-if="feedback" role="status" class="mt-3 text-sm font-semibold text-brand">
+        {{ feedback }}
+      </p>
       <ul v-if="places.length" class="mt-5 grid gap-4 md:grid-cols-2" aria-label="공유 장소 목록">
         <li v-for="place in places" :key="place.placeId" class="min-w-0">
-          <ChatPlaceCard :place="place" />
+          <ChatPlaceCard
+            :place="place"
+            :trip-id="tripId"
+            :registrations="registrations"
+            from-shared-places
+            @plan-action="openAction"
+          />
           <p class="mt-1 px-3 text-caption text-muted">
             최근 공유
             <time :datetime="place.lastSharedAt">{{ sharedTime(place.lastSharedAt) }}</time>
@@ -88,5 +114,13 @@ onBeforeUnmount(list.close)
         </button>
       </div>
     </section>
+    <PlanPlaceDialog
+      v-if="action"
+      v-bind="action"
+      :fixed-trip-id="tripId"
+      @snapshot="updateRegistrations"
+      @completed="feedback = $event"
+      @close="action = null"
+    />
   </div>
 </template>

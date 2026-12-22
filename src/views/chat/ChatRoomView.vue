@@ -6,6 +6,8 @@ import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import ChatMessageText from '@/components/chat/ChatMessageText.vue'
 import ChatShareCard from '@/components/chat/ChatShareCard.vue'
+import PlanPlaceDialog from '@/components/plan/PlanPlaceDialog.vue'
+import { useChatPlanPlaces } from '@/composables/useChatPlanPlaces'
 import { useChatConnection } from '@/composables/useChatConnection'
 import { isOwnChatMessage, mergeChatMessages, validateChatContent } from '@/utils/chat'
 import { useAuthStore } from '@/stores/auth'
@@ -16,6 +18,14 @@ const props = defineProps({ tripId: { type: String, required: true } })
 const auth = useAuthStore()
 const chat = useChatStore()
 const readError = ref('')
+const {
+  action: planAction,
+  registrations,
+  feedback: planFeedback,
+  openAction,
+  updateRegistrations,
+  reset,
+} = useChatPlanPlaces()
 let readProgress
 
 function isOwnMessage(message) {
@@ -115,6 +125,7 @@ function handleVisibilityChange() {
 
 async function loadRoom(tripId) {
   roomRequest?.abort()
+  reset()
   readProgress = { lastReadId: undefined, pending: false }
   readError.value = ''
   live.disconnect()
@@ -390,6 +401,9 @@ onBeforeUnmount(() => {
                 v-else-if="['PLACE_SHARE', 'POST_SHARE'].includes(message.type)"
                 :message="message"
                 :own="isOwnMessage(message)"
+                :trip-id="tripId"
+                :registrations="registrations"
+                @plan-action="openAction"
               />
               <p
                 v-else
@@ -403,6 +417,17 @@ onBeforeUnmount(() => {
         </ol>
         <p v-else class="p-8 text-center text-body text-muted">아직 나눈 이야기가 없어요.</p>
       </div>
+      <p v-if="planFeedback" role="status" class="mt-2 text-sm font-semibold text-brand">
+        {{ planFeedback }}
+      </p>
+      <PlanPlaceDialog
+        v-if="planAction"
+        v-bind="planAction"
+        :fixed-trip-id="tripId"
+        @snapshot="updateRegistrations"
+        @completed="planFeedback = $event"
+        @close="planAction = null"
+      />
       <button
         v-if="newMessageCount"
         type="button"

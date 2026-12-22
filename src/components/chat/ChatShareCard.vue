@@ -7,7 +7,10 @@ import { uniqueChatPlaces } from '@/utils/chat-share'
 const props = defineProps({
   message: { type: Object, required: true },
   own: { type: Boolean, default: false },
+  tripId: { type: String, required: true },
+  registrations: { type: Map, default: null },
 })
+const emit = defineEmits(['plan-action'])
 const places = computed(() => uniqueChatPlaces(props.message.places || []))
 </script>
 
@@ -41,7 +44,14 @@ const places = computed(() => uniqueChatPlaces(props.message.places || []))
       공유된 장소 {{ places.length }}곳
     </p>
     <ul v-if="places.length" class="mt-2 space-y-2" aria-label="공유된 장소">
-      <li v-for="place in places" :key="place.placeId"><ChatPlaceCard :place="place" /></li>
+      <li v-for="place in places" :key="place.placeId">
+        <ChatPlaceCard
+          :place="place"
+          :trip-id="tripId"
+          :registrations="registrations"
+          @plan-action="emit('plan-action', $event)"
+        />
+      </li>
     </ul>
     <p v-else class="mt-2 text-sm text-muted">표시할 장소 정보가 없어요.</p>
   </div>

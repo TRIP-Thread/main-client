@@ -5,6 +5,7 @@ import { bookmarkPlace, fetchPlaceDetail, fetchPlacePosts, unbookmarkPlace } fro
 import AppIcon from '@/components/common/AppIcon.vue'
 import PlaceAiSummaryCard from '@/components/place/PlaceAiSummaryCard.vue'
 import PlaceCrossDomainActionHost from '@/components/place/PlaceCrossDomainActionHost.vue'
+import PlanPlaceDialog from '@/components/plan/PlanPlaceDialog.vue'
 import { useKakaoMap } from '@/composables/useKakaoMap'
 import { resolveAssetUrl } from '@/utils/asset'
 import { parseApiError } from '@/utils/error'
@@ -44,6 +45,7 @@ const postsError = ref('')
 const failedPostImages = ref(new Set())
 
 const crossModalMode = ref(null)
+const planFeedback = ref('')
 const mapContainer = ref(null)
 
 let detailController = null
@@ -64,15 +66,6 @@ const sharePayload = computed(() => {
     type: 'PLACE_SHARE',
     placeId: place.value.placeId,
     label: place.value.name,
-  }
-})
-
-const planPayload = computed(() => {
-  if (!place.value) return null
-  return {
-    placeId: place.value.placeId,
-    placeName: place.value.name,
-    fixedTripId: fixedTripId.value,
   }
 })
 
@@ -175,6 +168,7 @@ async function loadPlaceDetail() {
   bookmarkFeedback.value = ''
   bookmarkError.value = ''
   crossModalMode.value = null
+  planFeedback.value = ''
 
   posts.value = []
   postsTotal.value = 0
@@ -261,6 +255,7 @@ async function handleToggleBookmark() {
 
 function openCrossDomainAction(mode) {
   if (!place.value) return
+  if (mode === 'plan') planFeedback.value = ''
   crossModalMode.value = mode
 }
 
@@ -337,7 +332,19 @@ onBeforeUnmount(() => {
         class="flex items-center gap-2.5 rounded-control bg-brand-soft px-4 py-3 text-sm font-medium text-brand"
       >
         <AppIcon name="trip" class="size-5 shrink-0" />
-        <span>채팅방에서 이동한 장소예요. 일정 담기 시 현재 여행방 기준으로 연결돼요.</span>
+        <RouterLink
+          :to="{
+            name: route.query.from === 'shared-places' ? 'chat-shared-places' : 'chat-room',
+            params: { tripId: fixedTripId },
+          }"
+          class="hover:underline"
+        >
+          {{
+            route.query.from === 'shared-places'
+              ? '공유 장소 모아보기로 돌아가기'
+              : '채팅방으로 돌아가기'
+          }}
+        </RouterLink>
       </div>
 
       <div
@@ -424,6 +431,13 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
+        <p
+          v-if="planFeedback"
+          role="status"
+          class="mt-3 rounded-control bg-brand-soft px-3.5 py-2.5 text-sm font-medium text-brand"
+        >
+          {{ planFeedback }}
+        </p>
         <p
           v-if="bookmarkFeedback"
           role="status"
@@ -604,10 +618,19 @@ onBeforeUnmount(() => {
         </template>
       </section>
 
+      <PlanPlaceDialog
+        v-if="crossModalMode === 'plan'"
+        :key="`${place.placeId}:${fixedTripId ?? ''}`"
+        :place-id="place.placeId"
+        :place-name="place.name"
+        :fixed-trip-id="fixedTripId"
+        @completed="planFeedback = $event"
+        @close="crossModalMode = null"
+      />
       <PlaceCrossDomainActionHost
+        v-else
         :mode="crossModalMode"
         :share-payload="sharePayload"
-        :plan-payload="planPayload"
         @close="crossModalMode = null"
       />
     </article>
