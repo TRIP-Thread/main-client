@@ -1,7 +1,26 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import ComingSoonView from '@/views/common/ComingSoonView.vue'
+import { useAuthStore } from '@/stores/auth'
+import { loginLocation, safeRedirect } from '@/utils/redirect'
 
 const routes = [
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/views/auth/LoginView.vue'),
+    meta: { title: '로그인', layout: 'bare', public: true, guestOnly: true },
+  },
+  ...[
+    ['signup', '회원가입', 'user', '새 계정으로 여행을 시작해 보세요.'],
+    ['password-reset', '비밀번호 찾기', 'user', '가입한 이메일로 비밀번호를 재설정할 수 있어요.'],
+    ['notices', '공지사항', 'bell', '트립스레드의 새로운 소식을 알려드려요.'],
+  ].map(([name, title, icon, description]) => ({
+    path: `/${name}`,
+    name,
+    component: ComingSoonView,
+    props: { icon, title, description },
+    meta: { title, layout: 'bare', public: true },
+  })),
   {
     path: '/',
     name: 'home',
@@ -152,6 +171,21 @@ const router = createRouter({
   scrollBehavior(to, from, savedPosition) {
     return savedPosition || { top: 0 }
   },
+})
+
+router.beforeEach(async (to) => {
+  if (
+    import.meta.env.DEV &&
+    (import.meta.env.VITE_TRIP_MOCK === 'true' ||
+      ['layout-preview', 'layout-detail-preview', 'health', 'dev-login'].includes(to.name))
+  )
+    return
+  if (to.meta.public && !to.meta.guestOnly) return
+
+  const auth = useAuthStore()
+  await auth.bootstrapSession()
+  if (to.meta.guestOnly && auth.isAuthenticated) return safeRedirect(to.query.redirect)
+  if (!to.meta.public && !auth.isAuthenticated) return loginLocation(to)
 })
 
 router.afterEach((to, from, failure) => {

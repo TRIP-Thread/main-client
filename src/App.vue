@@ -5,7 +5,18 @@ import MainLayout from '@/layouts/MainLayout.vue'
 
 <template>
   <RouterView v-slot="{ Component, route }">
-    <component :is="Component" v-if="route.meta.layout === 'bare'" />
+    <main v-if="!route.matched.length" class="grid min-h-dvh place-items-center bg-surface">
+      <div role="status" class="w-72 text-center">
+        <p class="text-heading font-bold">불러오는 중</p>
+        <p class="mt-2 text-body text-muted">잠시만 기다려 주세요.</p>
+        <div aria-hidden="true" class="mt-6 space-y-3 motion-safe:animate-pulse">
+          <div class="h-4 rounded-control bg-border"></div>
+          <div class="h-4 w-5/6 rounded-control bg-border"></div>
+          <div class="h-4 w-2/3 rounded-control bg-border"></div>
+        </div>
+      </div>
+    </main>
+    <component :is="Component" v-else-if="route.meta.layout === 'bare'" />
     <MainLayout
       v-else
       :title="route.meta.title || 'TRIP THREAD'"

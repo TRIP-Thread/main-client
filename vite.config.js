@@ -11,6 +11,9 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    proxy: {
+      '/uploads': { target: 'http://localhost:8080', changeOrigin: true },
+    },
   },
   resolve: {
     alias: {
