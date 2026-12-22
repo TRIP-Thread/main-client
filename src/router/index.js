@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import ComingSoonView from '@/views/common/ComingSoonView.vue'
 import { useAuthStore } from '@/stores/auth'
+import { isNoticeAdmin } from '@/utils/notice'
 import { loginLocation, safeRedirect } from '@/utils/redirect'
 
 const authViews = {
@@ -18,7 +19,6 @@ const routes = [
   ...[
     ['signup', '회원가입', 'user', '새 계정으로 여행을 시작해 보세요.'],
     ['password-reset', '비밀번호 찾기', 'user', '가입한 이메일로 비밀번호를 재설정할 수 있어요.'],
-    ['notices', '공지사항', 'bell', '트립스레드의 새로운 소식을 알려드려요.'],
   ].map(([name, title, icon, description]) => ({
     path: `/${name}`,
     name,
@@ -26,6 +26,46 @@ const routes = [
     props: authViews[name] ? undefined : { icon, title, description },
     meta: { title, layout: 'bare', public: true, ...(authViews[name] && { guestOnly: true }) },
   })),
+  {
+    path: '/notices',
+    name: 'notices',
+    component: () => import('@/views/notice/NoticeListView.vue'),
+    meta: { title: '공지사항', layout: 'bare', public: true },
+  },
+  {
+    path: '/notices/new',
+    name: 'notice-create',
+    component: () => import('@/views/notice/NoticeFormView.vue'),
+    meta: {
+      title: '공지 작성',
+      activeNav: 'user',
+      showBack: true,
+      backTo: '/notices',
+      showBottomNav: false,
+      requiresAdmin: true,
+    },
+  },
+  {
+    path: '/notices/:noticeId',
+    name: 'notice-detail',
+    component: () => import('@/views/notice/NoticeDetailView.vue'),
+    props: true,
+    meta: { title: '공지사항', layout: 'bare', public: true },
+  },
+  {
+    path: '/notices/:noticeId/edit',
+    name: 'notice-edit',
+    component: () => import('@/views/notice/NoticeFormView.vue'),
+    props: true,
+    meta: {
+      title: '공지 수정',
+      activeNav: 'user',
+      showBack: true,
+      backTo: '/notices',
+      showBottomNav: false,
+      requiresAdmin: true,
+    },
+  },
   {
     path: '/',
     name: 'home',
@@ -194,6 +234,7 @@ const router = createRouter({
 router.beforeEach(async (to) => {
   if (
     import.meta.env.DEV &&
+    !to.meta.requiresAdmin &&
     (import.meta.env.VITE_TRIP_MOCK === 'true' ||
       ['layout-preview', 'layout-detail-preview', 'health', 'dev-login'].includes(to.name))
   )
@@ -204,6 +245,9 @@ router.beforeEach(async (to) => {
   await auth.bootstrapSession()
   if (to.meta.guestOnly && auth.isAuthenticated) return safeRedirect(to.query.redirect)
   if (!to.meta.public && !auth.isAuthenticated) return loginLocation(to)
+  if (to.meta.requiresAdmin && !isNoticeAdmin(auth.user)) {
+    return { name: 'notices', replace: true }
+  }
 })
 
 router.afterEach((to, from, failure) => {
