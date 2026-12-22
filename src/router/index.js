@@ -179,12 +179,6 @@ const routes = [
 if (import.meta.env.DEV) {
   routes.push(
     {
-      path: '/dev/login',
-      name: 'dev-login',
-      component: () => import('@/views/dev/DevLoginView.vue'),
-      meta: { title: '테스트 로그인', activeNav: 'chat', showBottomNav: false },
-    },
-    {
       path: '/layout-preview',
       name: 'layout-preview',
       component: () => import('@/views/dev/LayoutPreviewView.vue'),
@@ -236,7 +230,7 @@ router.beforeEach(async (to) => {
     import.meta.env.DEV &&
     !to.meta.requiresAdmin &&
     (import.meta.env.VITE_TRIP_MOCK === 'true' ||
-      ['layout-preview', 'layout-detail-preview', 'health', 'dev-login'].includes(to.name))
+      ['layout-preview', 'layout-detail-preview', 'health'].includes(to.name))
   )
     return
   if (to.meta.public && !to.meta.guestOnly) return
