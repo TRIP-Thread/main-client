@@ -1,12 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { mergeChatMessages } from './chat.js'
-import {
-  getPlaceCategoryLabel,
-  getPlaceRegistrationLabel,
-  uniqueChatPlaces,
-  mergeSharedPlaces,
-} from './chat-share.js'
+import { getPlaceCategoryLabel, uniqueChatPlaces, mergeSharedPlaces } from './chat-share.js'
+import { getPlaceRegistrationLabel } from './plan-place.js'
 
 test('장소 카테고리와 서버 등록 상태를 표시하고 누락 상태를 미등록으로 추측하지 않는다', () => {
   assert.equal(getPlaceCategoryLabel('CAFE'), '카페')
