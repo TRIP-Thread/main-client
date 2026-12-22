@@ -69,13 +69,21 @@ const routes = [
   {
     path: '/',
     name: 'home',
-    component: ComingSoonView,
-    props: {
-      icon: 'feed',
-      title: '여행의 영감을 만나는 곳',
-      description: '다른 여행자의 순간에서 다음 여행의 시작을 찾아보세요.',
-    },
+    component: () => import('@/views/feed/FeedListView.vue'),
     meta: { title: 'TRIP THREAD', activeNav: 'feed' },
+  },
+  {
+    path: '/posts/:postId',
+    name: 'post-detail',
+    component: () => import('@/views/feed/FeedDetailView.vue'),
+    props: true,
+    meta: {
+      title: '게시물',
+      activeNav: 'feed',
+      showBack: true,
+      backTo: '/',
+      showBottomNav: false,
+    },
   },
   {
     path: '/places',
