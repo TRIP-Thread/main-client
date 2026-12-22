@@ -73,6 +73,19 @@ const routes = [
     meta: { title: 'TRIP THREAD', activeNav: 'feed' },
   },
   {
+    path: '/posts/new',
+    name: 'post-create',
+    component: () => import('@/views/feed/FeedPostFormView.vue'),
+    meta: { title: '새 게시물', layout: 'bare' },
+  },
+  {
+    path: '/posts/:postId/edit',
+    name: 'post-edit',
+    component: () => import('@/views/feed/FeedPostFormView.vue'),
+    props: true,
+    meta: { title: '게시물 본문 수정', layout: 'bare' },
+  },
+  {
     path: '/posts/:postId',
     name: 'post-detail',
     component: () => import('@/views/feed/FeedDetailView.vue'),

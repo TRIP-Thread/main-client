@@ -38,7 +38,7 @@ const resolvedAvatarUrl = computed(() => resolveAssetUrl(authorMeta.value.profil
 const relativeTime = computed(() => formatRelativeTime(props.post.createdAt))
 const likeCount = computed(() => Math.max(0, Number(props.post.likeCount ?? 0)))
 const detailPath = computed(() => `/posts/${encodeURIComponent(props.post.postId)}`)
-const editPath = computed(() => `/posts/${encodeURIComponent(props.post.postId)}/edit`)
+const editLocation = computed(() => ({ name: 'post-edit', params: { postId: props.post.postId } }))
 const isEdited = computed(() =>
   Boolean(
     props.post.updatedAt && props.post.createdAt && props.post.updatedAt !== props.post.createdAt
@@ -240,7 +240,7 @@ async function handleConfirmDelete() {
           class="absolute top-full right-0 z-20 mt-1 min-w-36 overflow-hidden rounded-control border border-border bg-surface py-1 shadow-lg"
         >
           <RouterLink
-            :to="editPath"
+            :to="editLocation"
             role="menuitem"
             class="flex min-h-11 items-center px-4 text-sm font-semibold text-ink hover:bg-canvas"
             @click="menuOpen = false"
@@ -332,7 +332,7 @@ async function handleConfirmDelete() {
       class="mt-5 flex flex-wrap gap-2.5 border-t border-border pt-4"
     >
       <RouterLink
-        :to="editPath"
+        :to="editLocation"
         class="inline-flex min-h-11 flex-1 items-center justify-center rounded-control border border-border px-4 text-sm font-bold text-ink hover:bg-canvas"
       >
         본문 수정

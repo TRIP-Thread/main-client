@@ -11,9 +11,13 @@ const props = defineProps({
   images: { type: Array, default: () => [] },
   showPlaceAddress: { type: Boolean, default: false },
   postLabel: { type: String, default: '게시물' },
+  selectedIndex: { type: Number, default: null },
+  showPagination: { type: Boolean, default: true },
+  localPreviews: { type: Boolean, default: false },
 })
+const emit = defineEmits(['update:selectedIndex'])
 
-const currentIndex = ref(0)
+const internalIndex = ref(0)
 const failedSlides = ref({})
 const dragOffsetX = ref(0)
 const isSwiping = ref(false)
@@ -24,6 +28,9 @@ let swipeDirection = null
 
 const sortedImages = computed(() => sortFeedImages(props.images))
 const totalSlides = computed(() => sortedImages.value.length)
+const currentIndex = computed(() =>
+  clampSlideIndex(props.selectedIndex ?? internalIndex.value, totalSlides.value)
+)
 const hasMultiple = computed(() => totalSlides.value > 1)
 const canGoPrev = computed(() => currentIndex.value > 0)
 const canGoNext = computed(() => currentIndex.value < totalSlides.value - 1)
@@ -37,7 +44,7 @@ const imageSignature = computed(() =>
 )
 
 watch(imageSignature, () => {
-  currentIndex.value = 0
+  internalIndex.value = 0
   failedSlides.value = {}
   dragOffsetX.value = 0
   isSwiping.value = false
@@ -51,7 +58,10 @@ const slides = computed(() =>
       key,
       index,
       image,
-      src: resolveAssetUrl(image.imageUrl),
+      src:
+        props.localPreviews && image.imageUrl?.startsWith('blob:')
+          ? image.imageUrl
+          : resolveAssetUrl(image.imageUrl),
       alt: image.place?.name
         ? `${image.place.name} 사진 (${index + 1}/${totalSlides.value})`
         : `${props.postLabel} 사진 (${index + 1}/${totalSlides.value})`,
@@ -67,7 +77,9 @@ const trackStyle = computed(() => ({
 }))
 
 function goToSlide(index) {
-  currentIndex.value = clampSlideIndex(index, totalSlides.value)
+  const selected = clampSlideIndex(index, totalSlides.value)
+  if (props.selectedIndex === null) internalIndex.value = selected
+  else emit('update:selectedIndex', selected)
 }
 
 function goPrev() {
@@ -180,7 +192,7 @@ function onTouchEnd() {
       </div>
 
       <span
-        v-if="hasMultiple"
+        v-if="hasMultiple || localPreviews"
         aria-live="polite"
         class="pointer-events-none absolute top-3 right-3 rounded-full bg-ink/75 px-2.5 py-1 text-caption font-bold tabular-nums text-white"
       >
@@ -217,7 +229,7 @@ function onTouchEnd() {
     </div>
 
     <div
-      v-if="hasMultiple"
+      v-if="hasMultiple && showPagination"
       class="mt-2.5 flex items-center justify-center gap-1.5"
       role="group"
       aria-label="사진 순서 선택"
@@ -239,27 +251,29 @@ function onTouchEnd() {
       </button>
     </div>
 
-    <div v-if="currentPlace" class="mt-3">
-      <RouterLink
-        :to="`/places/${encodeURIComponent(currentPlace.placeId)}`"
-        class="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-control bg-brand-soft px-3 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white"
-      >
-        <AppIcon name="pin" class="size-[1.125rem] shrink-0" />
-        <span class="min-w-0 truncate underline decoration-current/60 underline-offset-2">
-          {{ currentPlace.name }}
-        </span>
-        <AppIcon name="chevron" class="size-4 shrink-0" />
-      </RouterLink>
-      <p
-        v-if="showPlaceAddress && (currentPlace.address || currentPlaceCategory)"
-        class="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-caption text-muted"
-      >
-        <span v-if="currentPlaceCategory" class="font-semibold text-ink">
-          {{ currentPlaceCategory }}
-        </span>
-        <span v-if="currentPlaceCategory && currentPlace.address" aria-hidden="true">·</span>
-        <span v-if="currentPlace.address">{{ currentPlace.address }}</span>
-      </p>
-    </div>
+    <slot name="place" :place="currentPlace">
+      <div v-if="currentPlace" class="mt-3">
+        <RouterLink
+          :to="`/places/${encodeURIComponent(currentPlace.placeId)}`"
+          class="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-control bg-brand-soft px-3 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white"
+        >
+          <AppIcon name="pin" class="size-[1.125rem] shrink-0" />
+          <span class="min-w-0 truncate underline decoration-current/60 underline-offset-2">
+            {{ currentPlace.name }}
+          </span>
+          <AppIcon name="chevron" class="size-4 shrink-0" />
+        </RouterLink>
+        <p
+          v-if="showPlaceAddress && (currentPlace.address || currentPlaceCategory)"
+          class="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-caption text-muted"
+        >
+          <span v-if="currentPlaceCategory" class="font-semibold text-ink">
+            {{ currentPlaceCategory }}
+          </span>
+          <span v-if="currentPlaceCategory && currentPlace.address" aria-hidden="true">·</span>
+          <span v-if="currentPlace.address">{{ currentPlace.address }}</span>
+        </p>
+      </div>
+    </slot>
   </div>
 </template>
