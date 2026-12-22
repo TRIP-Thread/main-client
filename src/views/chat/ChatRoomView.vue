@@ -6,10 +6,16 @@ import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import ChatMessageText from '@/components/chat/ChatMessageText.vue'
 import { useChatConnection } from '@/composables/useChatConnection'
-import { mergeChatMessages, validateChatContent } from '@/utils/chat'
+import { isOwnChatMessage, mergeChatMessages, validateChatContent } from '@/utils/chat'
+import { useSessionStore } from '@/stores/session'
 import { getTripErrorMessage } from '@/utils/trip'
 
 const props = defineProps({ tripId: { type: String, required: true } })
+const session = useSessionStore()
+
+function isOwnMessage(message) {
+  return isOwnChatMessage(message, session.currentUser?.userId)
+}
 
 const trip = ref(null)
 const messages = ref([])
@@ -177,10 +183,9 @@ function submitMessage() {
 }
 
 function handleComposerKeydown(event) {
-  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
-    event.preventDefault()
-    submitMessage()
-  }
+  if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return
+  event.preventDefault()
+  if (!event.repeat) submitMessage()
 }
 
 function messageContent(message) {
@@ -270,11 +275,27 @@ onBeforeUnmount(() => roomRequest?.abort())
         </div>
 
         <ol v-if="messages.length" class="space-y-4 p-4 sm:p-6">
-          <li v-for="message in messages" :key="message.messageId" class="flex items-start gap-3">
-            <TripMemberAvatar :image-url="message.sender.profileImageUrl" />
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                <span class="text-sm font-semibold">{{ message.sender.nickname }}</span>
+          <li
+            v-for="message in messages"
+            :key="message.messageId"
+            class="flex items-start gap-3"
+            :class="{ 'justify-end': isOwnMessage(message) }"
+          >
+            <TripMemberAvatar
+              v-if="!isOwnMessage(message)"
+              :image-url="message.sender.profileImageUrl"
+            />
+            <div
+              class="flex min-w-0 max-w-[85%] flex-col"
+              :class="isOwnMessage(message) ? 'items-end' : 'items-start'"
+            >
+              <div
+                class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
+                :class="{ 'justify-end': isOwnMessage(message) }"
+              >
+                <span class="text-sm font-semibold">{{
+                  isOwnMessage(message) ? '나' : message.sender.nickname
+                }}</span>
                 <time :datetime="message.createdAt" class="text-caption text-muted">{{
                   messageTime.format(new Date(message.createdAt))
                 }}</time>
@@ -283,10 +304,12 @@ onBeforeUnmount(() => roomRequest?.abort())
                 v-if="message.type === 'TEXT'"
                 :message-id="message.messageId"
                 :content="message.content"
+                :own="isOwnMessage(message)"
               />
               <p
                 v-else
-                class="mt-1 w-fit rounded-control bg-surface px-3 py-2 text-body whitespace-pre-wrap"
+                class="mt-1 w-fit rounded-control px-3 py-2 text-body whitespace-pre-wrap"
+                :class="isOwnMessage(message) ? 'bg-brand-soft' : 'bg-surface'"
               >
                 {{ messageContent(message) }}
               </p>
@@ -309,6 +332,7 @@ onBeforeUnmount(() => roomRequest?.abort())
           id="chat-message"
           v-model="draft"
           rows="2"
+          enterkeyhint="send"
           :disabled="connectionState !== 'connected'"
           :aria-invalid="draftLength > 1000 || Boolean(composerError)"
           aria-describedby="chat-composer-hint chat-send-error"
@@ -321,7 +345,7 @@ onBeforeUnmount(() => roomRequest?.abort())
           id="chat-composer-hint"
           class="mt-2 flex flex-wrap items-center justify-between gap-2 text-caption text-muted"
         >
-          <span>Ctrl 또는 ⌘ + Enter로 전송</span>
+          <span>Enter 전송 · Shift+Enter 줄바꿈</span>
           <span :class="{ 'text-danger': draftLength > 1000 }">{{ draftLength }} / 1,000자</span>
           <button
             type="submit"

@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  isOwnChatMessage,
   collapseChatContent,
   isLongChatContent,
   mergeChatMessages,
   resolveChatSocketUrl,
   validateChatContent,
 } from './chat.js'
+
+test('로그인 사용자 ID로 내 메시지를 구분하고 정보가 없으면 추측하지 않는다', () => {
+  assert.equal(isOwnChatMessage({ sender: { userId: 7, nickname: '같은 이름' } }, '7'), true)
+  assert.equal(isOwnChatMessage({ sender: { userId: 8, nickname: '같은 이름' } }, 7), false)
+  assert.equal(isOwnChatMessage({ sender: { userId: 7 } }, null), false)
+  assert.equal(isOwnChatMessage({ sender: {} }, undefined), false)
+})
 
 const message = (messageId, tripId = 17) => ({
   messageId,

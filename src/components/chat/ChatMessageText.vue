@@ -5,6 +5,7 @@ import { collapseChatContent, isLongChatContent } from '@/utils/chat'
 const props = defineProps({
   content: { type: String, required: true },
   messageId: { type: [Number, String], required: true },
+  own: { type: Boolean, default: false },
 })
 const expanded = ref(false)
 const isLong = computed(() => isLongChatContent(props.content))
@@ -17,7 +18,10 @@ watch(
 </script>
 
 <template>
-  <div class="mt-1 w-fit max-w-full rounded-control bg-surface px-3 py-2 text-body">
+  <div
+    class="mt-1 w-fit max-w-full rounded-control px-3 py-2 text-body"
+    :class="own ? 'bg-brand-soft' : 'bg-surface'"
+  >
     <p :id="`chat-text-${messageId}`" class="whitespace-pre-wrap">
       {{ expanded ? content : collapseChatContent(content) }}
     </p>

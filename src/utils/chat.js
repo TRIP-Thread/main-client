@@ -4,6 +4,17 @@ export function validateChatContent(content) {
   return ''
 }
 
+export function isOwnChatMessage(message, currentUserId) {
+  const senderId = message.sender?.userId
+  return (
+    currentUserId !== null &&
+    currentUserId !== undefined &&
+    senderId !== null &&
+    senderId !== undefined &&
+    String(senderId) === String(currentUserId)
+  )
+}
+
 export function isLongChatContent(content) {
   return [...content].length >= 200 || content.split('\n').length >= 5
 }
