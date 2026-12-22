@@ -157,6 +157,11 @@ function handleSaved(savedItinerary) {
     '추천 일정을 저장했어요. 저장된 AI 일정 목록에서 언제든 다시 확인할 수 있어요.'
 }
 
+function handleApplied() {
+  statusFeedback.value = 'AI 추천안을 공동 일정에 적용했어요.'
+  return router.push({ name: 'trip-plan', params: { tripId: props.tripId } })
+}
+
 function openDeleteModal() {
   if (isRegenerating.value || isDeleting.value) return
   deleteError.value = ''
@@ -450,10 +455,8 @@ async function submitRegenerate() {
           <AiApplyActionHost
             :trip-id="tripId"
             :ai-itinerary-id="itinerary.aiItineraryId"
-            :total-days="itinerary.totalDays || 0"
-            :current-trip-days="itinerary.currentTripDays || 0"
-            :period-mismatch="Boolean(itinerary.periodMismatch)"
             :disabled="isRegenerating || isDeleting"
+            @applied="handleApplied"
           />
 
           <button
