@@ -2,13 +2,13 @@ import api from './axios.js'
 
 export const isTripMockEnabled = import.meta.env?.DEV && import.meta.env.VITE_TRIP_MOCK === 'true'
 
-export async function fetchTrips({ page = 0, size = 20, signal } = {}) {
-  if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
+export async function fetchTrips({ page = 0, size = 20, placeId, signal } = {}) {
+  if (isTripMockEnabled) {
     const { fetchMockTrips } = await import('@/mocks/trip')
     return fetchMockTrips({ page, size, signal })
   }
 
-  const response = await api.get('/trips', { params: { page, size }, signal })
+  const response = await api.get('/trips', { params: { page, size, placeId }, signal })
   return response.data.data
 }
 
