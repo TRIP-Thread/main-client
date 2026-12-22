@@ -49,7 +49,7 @@ export function createTripListController(loadErrorMessage, { fetchTrips, waitFor
       // Refresh every loaded page as one snapshot, preserving load-more depth and server order.
       const pageCount = mode === 'refresh' ? Math.max(nextPage, 1) : 1
       const items = mode === 'refresh' ? [] : [...trips.value]
-      const seen = new Set(items.map(({ tripId }) => String(tripId)))
+      const positions = new Map(items.map(({ tripId }, index) => [String(tripId), index]))
       let data
       for (let index = 0; index < pageCount; index += 1) {
         data = await fetchTrips({
@@ -58,9 +58,15 @@ export function createTripListController(loadErrorMessage, { fetchTrips, waitFor
         })
         if (request.signal.aborted) return
         for (const item of data.items) {
-          if (seen.has(String(item.tripId))) continue
-          seen.add(String(item.tripId))
-          items.push(item)
+          const key = String(item.tripId)
+          const position = positions.get(key)
+          if (position !== undefined) {
+            // Later pages may overlap after a new message reorders rooms.
+            items[position] = item
+          } else {
+            positions.set(key, items.length)
+            items.push(item)
+          }
         }
         if (!data.hasNext) break
       }

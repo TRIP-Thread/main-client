@@ -209,9 +209,9 @@ test('읽음 처리 대기 중 화면을 나가면 목록 요청을 시작하지
 test('추가 페이지 실패는 같은 페이지를 재시도하고 겹치는 여행 ID를 중복 표시하지 않는다', async (t) => {
   let fail = true
   const h = harness(t, async ({ page: index }) => {
-    if (index === 0) return page([item(1)], 0, true)
+    if (index === 0) return page([item(1, '기존 메시지', 2)], 0, true)
     if (fail) throw new Error('network')
-    return page([item('1'), item(2)], 1, false)
+    return page([item('1', '후속 페이지의 최신 메시지', 0), item(2)], 1, false)
   })
   await h.list.start()
   await h.list.loadTrips()
@@ -222,7 +222,27 @@ test('추가 페이지 실패는 같은 페이지를 재시도하고 겹치는 �
     [0, 1, 1]
   )
   assert.deepEqual(
-    h.list.trips.value.map((x) => x.tripId),
-    [1, 2]
+    h.list.trips.value.map((x) => String(x.tripId)),
+    ['1', '2']
   )
+  assert.equal(h.list.trips.value[0].unreadCount, 0)
+  assert.equal(h.list.trips.value[0].lastMessage.preview, '후속 페이지의 최신 메시지')
+})
+
+test('여러 페이지 재조회 중 중복 여행도 후속 응답으로 갱신하되 기존 순서를 유지한다', async (t) => {
+  let refreshed = false
+  const h = harness(t, async ({ page: index }) => {
+    if (index === 0) return page([item(1, '첫 페이지', 2), item(2)], 0, true)
+    return page([item(1, refreshed ? '최신 메시지' : '추가 조회', 0), item(3)], 1, false)
+  })
+  await h.list.start()
+  await h.list.loadTrips()
+  refreshed = true
+  await h.tick()
+  assert.deepEqual(
+    h.list.trips.value.map((x) => x.tripId),
+    [1, 2, 3]
+  )
+  assert.equal(h.list.trips.value[0].lastMessage.preview, '최신 메시지')
+  assert.equal(h.list.trips.value[0].unreadCount, 0)
 })
