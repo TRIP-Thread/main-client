@@ -166,13 +166,68 @@ const routes = [
   {
     path: '/my',
     name: 'my',
-    component: ComingSoonView,
-    props: {
-      icon: 'user',
-      title: '나의 여행을 한곳에',
-      description: '프로필과 저장한 장소, 함께하는 여행을 확인해 보세요.',
-    },
+    component: () => import('@/views/user/MyPageView.vue'),
     meta: { title: '마이페이지', activeNav: 'user' },
+  },
+  {
+    path: '/my/profile',
+    name: 'my-profile',
+    component: () => import('@/views/user/ProfileEditView.vue'),
+    meta: {
+      title: '프로필 수정',
+      activeNav: 'user',
+      showBack: true,
+      backTo: '/my',
+      showBottomNav: false,
+    },
+  },
+  {
+    path: '/my/withdraw',
+    name: 'my-withdraw',
+    component: () => import('@/views/user/WithdrawView.vue'),
+    meta: {
+      title: '회원 탈퇴',
+      activeNav: 'user',
+      layout: 'bare',
+      showBottomNav: false,
+    },
+  },
+  {
+    path: '/my/bookmarks',
+    name: 'my-bookmarks',
+    component: () => import('@/views/user/BookmarkedPlacesView.vue'),
+    meta: {
+      title: '저장한 장소',
+      activeNav: 'user',
+      showBack: true,
+      backTo: '/my',
+      showBottomNav: false,
+    },
+  },
+  {
+    path: '/my/posts',
+    name: 'my-posts',
+    component: () => import('@/views/user/MyPostsView.vue'),
+    meta: {
+      title: '내 게시물',
+      activeNav: 'user',
+      showBack: true,
+      backTo: '/my',
+      showBottomNav: false,
+    },
+  },
+  {
+    path: '/users/:userId',
+    name: 'user-profile',
+    component: () => import('@/views/user/UserProfileView.vue'),
+    props: true,
+    meta: {
+      title: '작성자 프로필',
+      activeNav: 'feed',
+      showBack: true,
+      backTo: '/',
+      showBottomNav: false,
+    },
   },
 ]
 
