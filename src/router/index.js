@@ -74,6 +74,19 @@ const routes = [
     meta: { title: '여행 채팅', activeNav: 'chat' },
   },
   {
+    path: '/chats/:tripId',
+    name: 'chat-room',
+    component: () => import('@/views/chat/ChatRoomView.vue'),
+    props: true,
+    meta: {
+      title: '여행 채팅',
+      activeNav: 'chat',
+      showBack: true,
+      backTo: '/chats',
+      showBottomNav: false,
+    },
+  },
+  {
     path: '/my',
     name: 'my',
     component: ComingSoonView,

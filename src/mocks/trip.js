@@ -1,5 +1,12 @@
 import { getTripDays } from '@/utils/trip'
 
+const latestMockMessage = {
+  messageId: 36,
+  type: 'TEXT',
+  preview: '가고 싶은 장소를 함께 모아봐요.',
+  createdAt: '2026-12-21T12:00:00.000+09:00',
+}
+
 // Opt-in development data only. Reloading the page resets all mock changes.
 const trips = [
   {
@@ -9,12 +16,7 @@ const trips = [
     endDate: '2026-12-28',
     memberCount: 3,
     planningVersion: 0,
-    lastMessage: {
-      messageId: 1,
-      type: 'TEXT',
-      preview: '가고 싶은 장소를 함께 모아봐요.',
-      createdAt: '2026-12-21T12:00:00.000+09:00',
-    },
+    lastMessage: latestMockMessage,
     unreadCount: 2,
   },
   {
@@ -59,6 +61,30 @@ const currentMember = {
 }
 const minji = { userId: 2, nickname: '민지', profileImageUrl: null }
 const hyunjun = { userId: 3, nickname: '형준', profileImageUrl: null }
+const mockChatLines = [
+  '도착하면 먼저 점심부터 먹을까요?',
+  '바다 쪽으로 산책할 수 있는 곳을 찾아볼게요.',
+  '겨울이라 해가 일찍 지니 일정을 여유롭게 잡아요.',
+  '좋아요. 돌아오는 날에는 시장에도 들러요.',
+  '비가 오면 가까운 실내 장소로 바꿔도 좋겠어요.',
+  '숙소에서 출발하는 시간은 나중에 정해요.',
+]
+const mockChatMessages = Array.from({ length: latestMockMessage.messageId }, (_, index) => {
+  const messageId = index + 1
+  const isLatest = messageId === latestMockMessage.messageId
+  return {
+    messageId,
+    tripId: 2,
+    sender: index % 2 === 0 ? minji : hyunjun,
+    type: 'TEXT',
+    content: isLatest ? latestMockMessage.preview : mockChatLines[index % mockChatLines.length],
+    createdAt: new Date(
+      Date.parse(latestMockMessage.createdAt) - (latestMockMessage.messageId - messageId) * 30_000
+    ).toISOString(),
+    post: null,
+    places: [],
+  }
+})
 const membersByTrip = {
   1: [currentMember, { ...minji, joinedAt: '2026-12-21T11:00:00+09:00' }],
   2: [
@@ -197,6 +223,22 @@ export async function fetchMockTripDetail(tripId, { signal }) {
       ({ status }) => status === 'PENDING'
     ),
   }
+}
+
+export async function fetchMockChatMessages(tripId, { beforeMessageId, size, signal }) {
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  signal?.throwIfAborted()
+  const trip = findTrip(tripId)
+  if (!isCurrentMember(trip)) throw mockError(403, 'TRIP_FORBIDDEN')
+
+  const matches = mockChatMessages.filter(
+    (message) =>
+      message.tripId === trip.tripId &&
+      (beforeMessageId === undefined || message.messageId < beforeMessageId)
+  )
+  const items = matches.slice(-size)
+  const hasNext = matches.length > size
+  return { items, hasNext, nextCursor: hasNext ? items[0].messageId : null }
 }
 
 export async function leaveMockTrip(tripId) {

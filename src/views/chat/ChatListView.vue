@@ -32,39 +32,33 @@ const { trips, isLoading, errorMessage, hasNext, loadTrips } = useTripList(
       </div>
 
       <ul v-if="trips.length" class="mt-5 divide-y divide-border rounded-card border border-border">
-        <li
-          v-for="trip in trips"
-          :key="trip.tripId"
-          class="flex items-start gap-3 p-4 sm:gap-4 sm:p-5"
-        >
-          <span
-            class="inline-flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"
+        <li v-for="trip in trips" :key="trip.tripId">
+          <RouterLink
+            :to="{ name: 'chat-room', params: { tripId: trip.tripId } }"
+            class="flex items-start gap-3 p-4 hover:bg-canvas focus-visible:outline-offset-[-2px] sm:gap-4 sm:p-5"
           >
-            <AppIcon name="chat" class="size-5" />
-          </span>
-          <div class="min-w-0 grow">
-            <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-              <h3 class="min-w-0 text-base font-bold">{{ trip.title }}</h3>
-              <span class="text-caption text-muted">{{ trip.memberCount }}명</span>
-            </div>
-            <p class="mt-1 line-clamp-2 text-body text-muted">
-              {{ trip.lastMessage?.preview || '아직 나눈 이야기가 없어요.' }}
-            </p>
-            <RouterLink
-              :to="{ name: 'trip-detail', params: { tripId: trip.tripId } }"
-              :aria-label="`${trip.title} 여행방 정보 보기`"
-              class="mt-1 inline-flex min-h-11 items-center rounded-control text-caption font-semibold text-brand hover:underline"
+            <span
+              class="inline-flex size-11 shrink-0 items-center justify-center rounded-control bg-brand-soft text-brand"
             >
-              여행방 정보
-            </RouterLink>
-          </div>
-          <span
-            v-if="trip.unreadCount > 0"
-            class="shrink-0 rounded-full bg-brand px-2.5 py-1 text-caption font-bold text-white tabular-nums"
-          >
-            <span class="sr-only">읽지 않은 메시지 </span>{{ trip.unreadCount
-            }}<span class="sr-only">건</span>
-          </span>
+              <AppIcon name="chat" class="size-5" />
+            </span>
+            <div class="min-w-0 grow">
+              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <h3 class="min-w-0 text-base font-bold">{{ trip.title }}</h3>
+                <span class="text-caption text-muted">{{ trip.memberCount }}명</span>
+              </div>
+              <p class="mt-1 line-clamp-2 text-body text-muted">
+                {{ trip.lastMessage?.preview || '아직 나눈 이야기가 없어요.' }}
+              </p>
+            </div>
+            <span
+              v-if="trip.unreadCount > 0"
+              class="shrink-0 rounded-full bg-brand px-2.5 py-1 text-caption font-bold text-white tabular-nums"
+            >
+              <span class="sr-only">읽지 않은 메시지 </span>{{ trip.unreadCount
+              }}<span class="sr-only">건</span>
+            </span>
+          </RouterLink>
         </li>
       </ul>
 
