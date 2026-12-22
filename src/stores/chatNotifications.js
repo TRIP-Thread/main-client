@@ -27,6 +27,7 @@ export const useChatNotificationsStore = defineStore('chat-notifications', () =>
     errorMessage: list.errorMessage,
     unreadTotal,
     badge,
+    removeTrip: list.removeTrip,
     start,
     stop: list.stop,
     clear: list.clear,

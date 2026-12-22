@@ -1,10 +1,12 @@
 <script setup>
 import AppIcon from '@/components/common/AppIcon.vue'
+import TripLeaveAction from '@/components/trip/TripLeaveAction.vue'
 import { formatTripDate, getTripDays, getTripTiming } from '@/utils/trip'
 
 defineProps({
   trip: { type: Object, required: true },
 })
+const emit = defineEmits(['left'])
 </script>
 
 <template>
@@ -74,6 +76,12 @@ defineProps({
         <AppIcon name="chat" class="size-5 shrink-0" />
         여행 채팅
       </RouterLink>
+      <TripLeaveAction
+        :trip="trip"
+        context="list"
+        class="col-span-2 justify-self-end"
+        @left="emit('left', $event)"
+      />
     </div>
   </article>
 </template>

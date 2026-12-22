@@ -1,8 +1,10 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { fetchChatMessages } from '@/api/chat'
 import { fetchTripDetail } from '@/api/trip'
 import TripMemberAvatar from '@/components/trip/TripMemberAvatar.vue'
+import TripLeaveAction from '@/components/trip/TripLeaveAction.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import ChatMessageText from '@/components/chat/ChatMessageText.vue'
 import ChatShareCard from '@/components/chat/ChatShareCard.vue'
@@ -15,6 +17,7 @@ import { useChatStore } from '@/stores/chat'
 import { getTripErrorMessage } from '@/utils/trip'
 
 const props = defineProps({ tripId: { type: String, required: true } })
+const router = useRouter()
 const auth = useAuthStore()
 const chat = useChatStore()
 const readError = ref('')
@@ -121,6 +124,15 @@ async function markVisibleMessagesRead(retry = false) {
 
 function handleVisibilityChange() {
   markVisibleMessagesRead()
+}
+
+function handleTripLeft() {
+  roomRequest?.abort()
+  readProgress = null
+  live.disconnect()
+  reset()
+  trip.value = null
+  return router.replace({ name: 'chats' })
 }
 
 async function loadRoom(tripId) {
@@ -290,7 +302,7 @@ onBeforeUnmount(() => {
     <section v-else-if="trip" aria-labelledby="chat-room-title">
       <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h2 id="chat-room-title" class="min-w-0 text-heading font-bold">{{ trip.title }}</h2>
-        <div class="flex flex-wrap gap-x-4">
+        <div class="flex flex-wrap gap-x-4 gap-y-2">
           <RouterLink
             :to="{ name: 'trip-plan', params: { tripId } }"
             class="inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-brand hover:underline"
@@ -308,6 +320,7 @@ onBeforeUnmount(() => {
           >
             여행방 정보
           </RouterLink>
+          <TripLeaveAction :key="trip.tripId" :trip="trip" context="chat" @left="handleTripLeft" />
         </div>
       </div>
 

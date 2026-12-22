@@ -33,7 +33,7 @@ export async function fetchTripDetail(tripId, { signal } = {}) {
 }
 
 export async function leaveTrip(tripId) {
-  if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
+  if (isTripMockEnabled) {
     const { leaveMockTrip } = await import('@/mocks/trip')
     return leaveMockTrip(tripId)
   }

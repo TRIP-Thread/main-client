@@ -111,6 +111,17 @@ export function createTripListController(
     isRefreshing.value = false
   }
 
+  function removeTrip(tripId) {
+    // A response started before the departure can still contain this trip and stale page offsets.
+    pause()
+    const remaining = trips.value.filter((trip) => String(trip.tripId) !== String(tripId))
+    if (remaining.length !== trips.value.length) {
+      trips.value = remaining
+      totalElements.value = Math.max(0, totalElements.value - 1)
+    }
+    return runRequest('refresh')
+  }
+
   function handleVisibilityChange() {
     if (isVisible()) runRequest('refresh', true)
     else pause()
@@ -147,6 +158,7 @@ export function createTripListController(
     hasNext,
     totalElements,
     loadTrips,
+    removeTrip,
     start,
     stop,
     clear,
