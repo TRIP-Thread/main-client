@@ -2,9 +2,10 @@
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchPostDetail } from '@/api/feed'
+import TripShareDialog from '@/components/chat/TripShareDialog.vue'
+import TripShareFeedback from '@/components/chat/TripShareFeedback.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import FeedCard from '@/components/feed/FeedCard.vue'
-import FeedShareActionHost from '@/components/feed/FeedShareActionHost.vue'
 import { getFeedErrorMessage, isFeedPostNotFound, isValidPostId } from '@/utils/feed'
 
 const props = defineProps({
@@ -18,13 +19,15 @@ const isLoading = ref(false)
 const isNotFound = ref(false)
 const errorMessage = ref('')
 const canRetry = ref(false)
-const shareOpen = ref(false)
 const shareTarget = ref(null)
+const sharedTrip = ref(null)
 
 let controller = null
 
 async function loadPost() {
   controller?.abort()
+  shareTarget.value = null
+  sharedTrip.value = null
   post.value = null
   isNotFound.value = false
   errorMessage.value = ''
@@ -81,8 +84,8 @@ function handlePostDeleted() {
 }
 
 function openShareModal(target) {
+  sharedTrip.value = null
   shareTarget.value = target
-  shareOpen.value = true
 }
 
 watch(() => props.postId, loadPost, { immediate: true })
@@ -163,6 +166,7 @@ onBeforeUnmount(() => {
     </div>
 
     <template v-else-if="post">
+      <TripShareFeedback v-if="sharedTrip" :trip="sharedTrip" class="mb-4" />
       <FeedCard
         :post="post"
         mode="detail"
@@ -182,6 +186,11 @@ onBeforeUnmount(() => {
       </div>
     </template>
 
-    <FeedShareActionHost v-model:open="shareOpen" :target="shareTarget" />
+    <TripShareDialog
+      v-if="shareTarget"
+      :target="shareTarget"
+      @shared="sharedTrip = $event"
+      @close="shareTarget = null"
+    />
   </section>
 </template>
