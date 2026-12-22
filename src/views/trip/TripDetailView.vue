@@ -104,36 +104,33 @@ onBeforeUnmount(() => controller?.abort())
         </p>
       </section>
 
-      <nav aria-label="여행방 기능" class="border-y border-border">
-        <ul class="divide-y divide-border">
-          <li>
+      <nav aria-label="여행방 기능" class="border-y border-border py-2">
+        <ul class="grid grid-cols-3 divide-x divide-border">
+          <li class="min-w-0">
             <RouterLink
               :to="{ name: 'chat-room', params: { tripId: trip.tripId } }"
-              class="group flex min-h-14 items-center gap-3 py-3 text-base font-semibold text-ink hover:text-brand"
+              class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-sm font-semibold text-ink hover:bg-canvas hover:text-brand sm:flex-row sm:gap-2"
             >
               <AppIcon name="chat" class="size-5 text-brand" />
-              <span class="flex-1">여행 채팅</span>
-              <AppIcon name="chevron" class="size-4 text-muted group-hover:text-brand" />
+              <span>여행 채팅</span>
             </RouterLink>
           </li>
-          <li>
+          <li class="min-w-0">
             <RouterLink
               :to="{ name: 'trip-plan', params: { tripId: trip.tripId } }"
-              class="group flex min-h-14 items-center gap-3 py-3 text-base font-semibold text-ink hover:text-brand"
+              class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-sm font-semibold text-ink hover:bg-canvas hover:text-brand sm:flex-row sm:gap-2"
             >
               <AppIcon name="calendar" class="size-5 text-brand" />
-              <span class="flex-1">공동 일정</span>
-              <AppIcon name="chevron" class="size-4 text-muted group-hover:text-brand" />
+              <span>공동 일정</span>
             </RouterLink>
           </li>
-          <li>
+          <li class="min-w-0">
             <RouterLink
               :to="{ name: 'trip-ai-list', params: { tripId: trip.tripId } }"
-              class="group flex min-h-14 items-center gap-3 py-3 text-base font-semibold text-ink hover:text-brand"
+              class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-md px-1 py-2 text-center text-sm font-semibold text-ink hover:bg-canvas hover:text-brand sm:flex-row sm:gap-2"
             >
               <AppIcon name="trip" class="size-5 text-brand" />
-              <span class="flex-1">AI 추천 일정</span>
-              <AppIcon name="chevron" class="size-4 text-muted group-hover:text-brand" />
+              <span>AI 추천 일정</span>
             </RouterLink>
           </li>
         </ul>
