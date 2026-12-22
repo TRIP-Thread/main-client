@@ -188,15 +188,23 @@ onBeforeUnmount(controller.close)
               <span> · {{ plan.totalDays }}일</span>
             </p>
           </div>
-          <button
-            v-if="!editingPeriod"
-            type="button"
-            :disabled="!canEdit"
-            class="min-h-11 rounded-control bg-surface px-4 text-sm font-bold text-brand disabled:opacity-60"
-            @click="startPeriodEdit"
-          >
-            기간 변경
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-if="!editingPeriod"
+              type="button"
+              :disabled="!canEdit"
+              class="min-h-11 rounded-control bg-surface px-4 text-sm font-bold text-brand disabled:opacity-60"
+              @click="startPeriodEdit"
+            >
+              기간 변경
+            </button>
+            <RouterLink
+              :to="{ name: 'trip-ai-list', params: { tripId } }"
+              class="inline-flex min-h-11 items-center rounded-control bg-surface px-4 text-sm font-bold text-brand hover:underline"
+            >
+              AI 추천 일정
+            </RouterLink>
+          </div>
         </div>
         <form
           v-if="editingPeriod"
