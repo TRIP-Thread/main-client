@@ -102,6 +102,12 @@ const routes = [
 if (import.meta.env.DEV) {
   routes.push(
     {
+      path: '/dev/login',
+      name: 'dev-login',
+      component: () => import('@/views/dev/DevLoginView.vue'),
+      meta: { title: '테스트 로그인', activeNav: 'chat', showBottomNav: false },
+    },
+    {
       path: '/layout-preview',
       name: 'layout-preview',
       component: () => import('@/views/dev/LayoutPreviewView.vue'),
