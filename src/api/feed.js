@@ -1,5 +1,6 @@
 import api from './axios.js'
 
+const POST_UPLOAD_TIMEOUT_MS = 60_000
 const pendingPostChanges = new Map()
 
 export async function fetchFeedPosts({ page = 0, size = 20, signal } = {}) {
@@ -22,6 +23,27 @@ export async function fetchPostDetail(postId, { signal } = {}) {
     signal?.throwIfAborted()
   }
   const response = await api.get(`/posts/${encodeURIComponent(postId)}`, { signal })
+  return response.data.data
+}
+
+export async function createPost({ images, content, placeMode, placeIds }, { signal } = {}) {
+  const form = new FormData()
+  for (const image of images) form.append('images', image)
+  form.append(
+    'request',
+    new Blob([JSON.stringify({ content, placeMode, placeIds })], {
+      type: 'application/json',
+    })
+  )
+  const response = await api.post('/posts', form, { signal, timeout: POST_UPLOAD_TIMEOUT_MS })
+  return response.data.data
+}
+
+export async function updatePost(postId, { content }, { signal } = {}) {
+  const response = await trackPostChange(
+    postId,
+    api.patch(`/posts/${encodeURIComponent(postId)}`, { content }, { signal })
+  )
   return response.data.data
 }
 

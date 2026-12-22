@@ -184,7 +184,7 @@ onBeforeUnmount(() => {
         다녀온 여행지의 사진과 장소를 남겨 첫 번째 피드를 시작해 보세요.
       </p>
       <RouterLink
-        to="/posts/new"
+        :to="{ name: 'post-create' }"
         class="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand px-6 text-sm font-bold text-white hover:bg-brand-hover"
       >
         <AppIcon name="plus" class="size-5" />
@@ -237,7 +237,7 @@ onBeforeUnmount(() => {
     </div>
 
     <RouterLink
-      to="/posts/new"
+      :to="{ name: 'post-create' }"
       aria-label="새 게시물 작성"
       class="feed-fab fixed z-30 inline-flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-lg transition-colors hover:bg-brand-hover"
     >
