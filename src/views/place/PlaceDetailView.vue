@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { bookmarkPlace, fetchPlaceDetail, fetchPlacePosts, unbookmarkPlace } from '@/api/place'
 import TripShareDialog from '@/components/chat/TripShareDialog.vue'
@@ -48,6 +48,7 @@ const failedPostImages = ref(new Set())
 const crossModalMode = ref(null)
 const planFeedback = ref('')
 const sharedTrip = ref(null)
+const shareFeedback = ref(null)
 const mapContainer = ref(null)
 
 let detailController = null
@@ -263,6 +264,14 @@ function openCrossDomainAction(mode) {
   crossModalMode.value = mode
 }
 
+async function handlePlaceShared(trip) {
+  sharedTrip.value = trip
+  // Wait until the share dialog closes and the success link is rendered.
+  await nextTick()
+  shareFeedback.value?.focus({ preventScroll: true })
+  shareFeedback.value?.scrollIntoView({ block: 'center' })
+}
+
 watch(() => props.placeId, loadPlaceDetail, { immediate: true })
 
 onBeforeUnmount(() => {
@@ -435,7 +444,9 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <TripShareFeedback v-if="sharedTrip" :trip="sharedTrip" class="mt-3" />
+        <div v-if="sharedTrip" ref="shareFeedback" tabindex="-1" class="mt-3">
+          <TripShareFeedback :trip="sharedTrip" />
+        </div>
         <p
           v-if="planFeedback"
           role="status"
@@ -635,7 +646,7 @@ onBeforeUnmount(() => {
       <TripShareDialog
         v-else-if="crossModalMode === 'share'"
         :target="sharePayload"
-        @shared="sharedTrip = $event"
+        @shared="handlePlaceShared"
         @close="crossModalMode = null"
       />
     </article>
