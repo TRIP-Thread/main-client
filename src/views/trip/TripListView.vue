@@ -1,11 +1,26 @@
 <script setup>
+import { ref } from 'vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import TripCard from '@/components/trip/TripCard.vue'
 import TripMockNotice from '@/components/trip/TripMockNotice.vue'
 import { useTripList } from '@/composables/useTripList'
 
-const { trips, isLoading, isRefreshing, errorMessage, hasNext, totalElements, loadTrips } =
-  useTripList('여행 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
+const {
+  trips,
+  isLoading,
+  isRefreshing,
+  errorMessage,
+  hasNext,
+  totalElements,
+  loadTrips,
+  removeTrip,
+} = useTripList('여행 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
+const leftTripTitle = ref('')
+
+function handleTripLeft({ tripId, title }) {
+  leftTripTitle.value = title
+  return removeTrip(tripId)
+}
 </script>
 
 <template>
@@ -39,8 +54,15 @@ const { trips, isLoading, isRefreshing, errorMessage, hasNext, totalElements, lo
         </div>
       </div>
 
+      <p
+        v-if="leftTripTitle"
+        role="status"
+        class="mt-4 rounded-control bg-brand-soft px-4 py-3 text-sm font-semibold text-brand [overflow-wrap:anywhere]"
+      >
+        ‘{{ leftTripTitle }}’에서 나갔어요.
+      </p>
       <div v-if="trips.length" class="mt-6 grid gap-4 xl:grid-cols-2">
-        <TripCard v-for="trip in trips" :key="trip.tripId" :trip="trip" />
+        <TripCard v-for="trip in trips" :key="trip.tripId" :trip="trip" @left="handleTripLeft" />
       </div>
       <div
         v-if="isLoading && !trips.length"
