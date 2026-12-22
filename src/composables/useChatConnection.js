@@ -23,6 +23,8 @@ export function useChatConnection(onMessage) {
   async function connect(tripId) {
     disconnect()
     const attempt = generation
+    state.value = 'connecting'
+    statusMessage.value = '실시간 채팅에 연결하는 중이에요.'
     try {
       await auth.ensureAccessToken()
       if (attempt !== generation) return
