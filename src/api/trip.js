@@ -1,6 +1,6 @@
-import api from './axios'
+import api from './axios.js'
 
-export const isTripMockEnabled = import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true'
+export const isTripMockEnabled = import.meta.env?.DEV && import.meta.env.VITE_TRIP_MOCK === 'true'
 
 export async function fetchTrips({ page = 0, size = 20, signal } = {}) {
   if (import.meta.env.DEV && import.meta.env.VITE_TRIP_MOCK === 'true') {
@@ -39,4 +39,17 @@ export async function leaveTrip(tripId) {
   }
 
   await api.delete(`/trips/${encodeURIComponent(tripId)}/members/me`)
+}
+
+export async function updateTripPeriod(
+  tripId,
+  { startDate, endDate, expectedVersion },
+  { signal } = {}
+) {
+  const response = await api.patch(
+    `/trips/${encodeURIComponent(tripId)}/period`,
+    { startDate, endDate, expectedVersion },
+    { signal }
+  )
+  return response.data.data
 }
