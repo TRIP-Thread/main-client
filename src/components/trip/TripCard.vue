@@ -57,13 +57,21 @@ defineProps({
         </p>
       </div>
     </RouterLink>
-    <div class="mt-5 border-t border-border pt-4">
+    <div class="mt-5 grid grid-cols-2 gap-2 border-t border-border pt-4">
+      <RouterLink
+        :to="{ name: 'trip-plan', params: { tripId: trip.tripId } }"
+        :aria-label="`${trip.title} 공동 일정 보기`"
+        class="flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-2 py-3 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+      >
+        <AppIcon name="calendar" class="size-5 shrink-0" />
+        공동 일정
+      </RouterLink>
       <RouterLink
         :to="{ name: 'chat-room', params: { tripId: trip.tripId } }"
         :aria-label="`${trip.title} 채팅방으로 이동`"
-        class="flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-4 py-3 text-sm font-bold text-brand hover:bg-brand hover:text-white"
+        class="flex min-h-12 items-center justify-center gap-2 rounded-control bg-brand-soft px-2 py-3 text-sm font-bold text-brand hover:bg-brand hover:text-white"
       >
-        <AppIcon name="chat" class="size-5" />
+        <AppIcon name="chat" class="size-5 shrink-0" />
         여행 채팅
       </RouterLink>
     </div>

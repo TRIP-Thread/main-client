@@ -281,6 +281,12 @@ onBeforeUnmount(() => {
         <h2 id="chat-room-title" class="min-w-0 text-heading font-bold">{{ trip.title }}</h2>
         <div class="flex flex-wrap gap-x-4">
           <RouterLink
+            :to="{ name: 'trip-plan', params: { tripId } }"
+            class="inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-brand hover:underline"
+          >
+            공동 일정
+          </RouterLink>
+          <RouterLink
             :to="{ name: 'chat-shared-places', params: { tripId } }"
             class="inline-flex min-h-11 items-center rounded-control text-sm font-semibold text-brand hover:underline"
             >공유 장소 모아보기</RouterLink
