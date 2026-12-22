@@ -79,6 +79,11 @@ const swatches = [
       </p>
       <div class="mt-5 flex flex-wrap gap-3 text-sm font-semibold text-brand">
         <RouterLink
+          to="/dev/login"
+          class="rounded-control border border-border bg-surface px-4 py-3 hover:bg-brand-soft"
+          >테스트 로그인</RouterLink
+        >
+        <RouterLink
           to="/trips"
           class="rounded-control border border-border bg-surface px-4 py-3 hover:bg-brand-soft"
           >내 여행</RouterLink

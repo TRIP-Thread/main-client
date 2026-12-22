@@ -102,6 +102,13 @@ onBeforeUnmount(() => controller?.abort())
           <time :datetime="trip.endDate">{{ formatTripDate(trip.endDate) }}</time>
           <span> · {{ trip.totalDays }}일</span>
         </p>
+        <RouterLink
+          :to="{ name: 'chat-room', params: { tripId: trip.tripId } }"
+          class="mt-4 inline-flex min-h-11 items-center gap-2 rounded-control bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover"
+        >
+          <AppIcon name="chat" class="size-5" />
+          여행 채팅
+        </RouterLink>
       </section>
 
       <div class="mt-6 grid items-start gap-4 xl:grid-cols-2">

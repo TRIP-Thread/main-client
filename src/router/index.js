@@ -70,13 +70,21 @@ const routes = [
   {
     path: '/chats',
     name: 'chats',
-    component: ComingSoonView,
-    props: {
-      icon: 'chat',
-      title: '여행 이야기를 나눠보세요',
-      description: '동행과 가고 싶은 장소를 공유하며 여행을 함께 만들어 가요.',
-    },
+    component: () => import('@/views/chat/ChatListView.vue'),
     meta: { title: '여행 채팅', activeNav: 'chat' },
+  },
+  {
+    path: '/chats/:tripId',
+    name: 'chat-room',
+    component: () => import('@/views/chat/ChatRoomView.vue'),
+    props: true,
+    meta: {
+      title: '여행 채팅',
+      activeNav: 'chat',
+      showBack: true,
+      backTo: '/chats',
+      showBottomNav: false,
+    },
   },
   {
     path: '/my',
@@ -93,6 +101,12 @@ const routes = [
 
 if (import.meta.env.DEV) {
   routes.push(
+    {
+      path: '/dev/login',
+      name: 'dev-login',
+      component: () => import('@/views/dev/DevLoginView.vue'),
+      meta: { title: '테스트 로그인', activeNav: 'chat', showBottomNav: false },
+    },
     {
       path: '/layout-preview',
       name: 'layout-preview',
