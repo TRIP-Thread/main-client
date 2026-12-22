@@ -289,3 +289,62 @@ test('채팅 알림은 모든 페이지를 조회하고 1초 주기로 동일 �
   await h.tick(5000)
   assert.equal(h.calls.length, 6)
 })
+
+test('이탈 직전에 시작된 목록 응답을 무시하고 첫 페이지부터 갱신한다', async (t) => {
+  const stale = deferred()
+  const refreshed = deferred()
+  const h = harness(t, async ({ page: index }, count) => {
+    if (count === 1) return page([item(1, '이탈할 방', 8), item(2)], 0, true)
+    if (count === 2) return stale.promise
+    if (index === 0) return refreshed.promise
+    throw new Error('갱신은 첫 페이지부터 시작해야 해요.')
+  })
+  await h.list.start()
+  const inFlight = h.list.loadTrips()
+  await flush()
+  assert.equal(h.calls[1].page, 1)
+
+  const refresh = h.list.removeTrip('1')
+  await flush()
+  assert.equal(h.calls[1].signal.aborted, true)
+  assert.deepEqual(
+    h.calls.map(({ page: index }) => index),
+    [0, 1, 0]
+  )
+  assert.deepEqual(
+    h.list.trips.value.map(({ tripId }) => tripId),
+    [2]
+  )
+  assert.equal(h.list.totalElements.value, 59)
+
+  stale.resolve(page([item(1, '늦게 도착한 메시지', 9), item(3)], 1))
+  await inFlight
+  assert.deepEqual(
+    h.list.trips.value.map(({ tripId }) => tripId),
+    [2]
+  )
+
+  refreshed.resolve(page([item(2), item(3)]))
+  await refresh
+  assert.deepEqual(
+    h.list.trips.value.map(({ tripId }) => tripId),
+    [2, 3]
+  )
+  assert.equal(h.list.totalElements.value, 2)
+})
+
+test('이탈 직후 목록 조회가 실패해도 나간 방을 복원하지 않고 다시 조회한다', async (t) => {
+  const remaining = page([item(2)])
+  const h = harness(t, async (_, count) => {
+    if (count === 1) return page([item(1), item(2)])
+    if (count === 2) throw new Error('network')
+    return remaining
+  })
+  await h.list.start()
+  await h.list.removeTrip(1)
+  assert.equal(h.list.errorMessage.value, '목록 조회 실패')
+  assert.deepEqual(h.list.trips.value, remaining.items)
+  await h.list.loadTrips()
+  assert.equal(h.list.errorMessage.value, '')
+  assert.deepEqual(h.list.trips.value, remaining.items)
+})
