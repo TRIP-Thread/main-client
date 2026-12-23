@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useFeedStore } from '@/stores/feed'
 import { fetchPostDetail } from '@/api/feed'
 import TripShareDialog from '@/components/chat/TripShareDialog.vue'
 import TripShareFeedback from '@/components/chat/TripShareFeedback.vue'
@@ -13,6 +14,7 @@ const props = defineProps({
 })
 
 const router = useRouter()
+const feed = useFeedStore()
 
 const post = ref(null)
 const isLoading = ref(false)
@@ -48,10 +50,13 @@ async function loadPost() {
     const detail = await fetchPostDetail(props.postId, { signal: request.signal })
     if (!request.signal.aborted) {
       post.value = detail
+      const { content, updatedAt, liked, likeCount } = detail
+      feed.updatePost(props.postId, { content, updatedAt, liked, likeCount })
     }
   } catch (error) {
     if (request.signal.aborted) return
     if (isFeedPostNotFound(error)) {
+      if (feed.posts.some((item) => String(item.postId) === props.postId)) feed.reset()
       isNotFound.value = true
       errorMessage.value = '존재하지 않거나 삭제된 게시물이에요.'
       return

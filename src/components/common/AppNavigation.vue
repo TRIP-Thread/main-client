@@ -1,7 +1,9 @@
 <script setup>
 import { RouterLink } from 'vue-router'
+import { useFeedTab } from '@/composables/useFeedTab'
 import AppIcon from './AppIcon.vue'
 import { useChatNotificationsStore } from '@/stores/chatNotifications'
+const onFeedClick = useFeedTab()
 const notifications = useChatNotificationsStore()
 
 defineProps({
@@ -31,6 +33,7 @@ const items = [
       v-for="item in items"
       :key="item.key"
       :to="item.to"
+      @click.capture="item.key === 'feed' && onFeedClick($event)"
       :aria-current="activeNav === item.key ? 'page' : undefined"
       class="flex min-h-14 min-w-0 items-center rounded-control transition-colors hover:bg-brand-soft hover:text-brand"
       :class="[

@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
+import { useFeedStore } from '@/stores/feed'
 import { createPost, fetchPostDetail, updatePost } from '@/api/feed'
 import AppIcon from '@/components/common/AppIcon.vue'
 import FeedImageCarousel from '@/components/feed/FeedImageCarousel.vue'
@@ -16,6 +17,7 @@ import {
 
 const props = defineProps({ postId: { type: String, default: '' } })
 const router = useRouter()
+const feed = useFeedStore()
 
 const post = ref(null)
 const content = ref('')
@@ -121,6 +123,9 @@ async function submit() {
       ? await updatePost(postId, { content: content.value }, options)
       : await createPost({ ...imageParts.value, content: content.value }, options)
     if (controller.signal.aborted) return
+
+    if (editing) feed.updatePost(postId, { content: saved.content, updatedAt: saved.updatedAt })
+    else feed.reset()
 
     savedLocation.value = {
       name: 'post-detail',

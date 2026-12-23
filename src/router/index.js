@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useFeedStore } from '@/stores/feed'
+import { pageMotion, placeOrigin } from '@/utils/navigation'
 import ComingSoonView from '@/views/common/ComingSoonView.vue'
 import { useAuthStore } from '@/stores/auth'
 import { isNoticeAdmin } from '@/utils/notice'
@@ -360,6 +362,7 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior(to, from, savedPosition) {
+    if (to.name === 'home') return { top: useFeedStore().scrollY }
     return savedPosition || { top: 0 }
   },
 })
@@ -383,8 +386,21 @@ router.beforeEach(async (to) => {
   }
 })
 
+let historyPosition = window.history.state?.position
 router.afterEach((to, from, failure) => {
   if (failure) return
+  // 라우트가 확정된 뒤, 이전 화면의 DOM이 교체되기 전에 위치를 기록한다.
+  if (from.name === 'home' && to.name !== 'home') {
+    const feed = useFeedStore()
+    if (feed.nextPage > 0) feed.scrollY = window.scrollY
+  }
+  if (to.name === 'place-detail') {
+    const { backTo, activeNav } = placeOrigin(to.query)
+    Object.assign(to.meta, { backTo, activeNav })
+  }
+  const position = window.history.state?.position
+  to.meta.motion = pageMotion(to, from, position < historyPosition)
+  historyPosition = position
   document.title =
     to.meta.title === 'TRIP THREAD'
       ? 'TRIP THREAD'

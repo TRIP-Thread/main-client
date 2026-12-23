@@ -1,5 +1,7 @@
 <script setup>
 import { useRouter } from 'vue-router'
+import { useFeedTab } from '@/composables/useFeedTab'
+import { goBackTo } from '@/utils/navigation'
 import AppHeader from '@/components/common/AppHeader.vue'
 import AppNavigation from '@/components/common/AppNavigation.vue'
 
@@ -14,9 +16,10 @@ const props = defineProps({
 
 const router = useRouter()
 
+const onFeedClick = useFeedTab()
+
 function goBack() {
-  // A deterministic parent also works for direct links and avoids leaving the app.
-  router.push(props.backTo)
+  goBackTo(router, props.backTo)
 }
 </script>
 
@@ -32,6 +35,7 @@ function goBack() {
       <aside class="sidebar hidden border-r border-border bg-surface lg:block">
         <RouterLink
           to="/"
+          @click.capture="onFeedClick"
           class="mb-10 block rounded-control px-2 text-xl font-extrabold tracking-tight text-brand"
           aria-label="TRIP THREAD 피드로 이동"
         >
