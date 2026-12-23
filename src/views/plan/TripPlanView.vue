@@ -4,6 +4,7 @@ import { addPlanPlace, fetchPlan, movePlanPlace, removePlanPlace, reorderPlanDay
 import { updateTripPeriod } from '@/api/trip'
 import AppIcon from '@/components/common/AppIcon.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import DayRouteMap from '@/components/common/DayRouteMap.vue'
 import PlaceSearchPicker from '@/components/place/PlaceSearchPicker.vue'
 import PlanPlaceActions from '@/components/plan/PlanPlaceActions.vue'
 import PlanPlaceList from '@/components/plan/PlanPlaceList.vue'
@@ -258,6 +259,8 @@ onBeforeUnmount(controller.close)
           </fieldset>
         </form>
       </section>
+
+      <DayRouteMap :key="tripId" :days="plan.days" />
 
       <section class="border-b border-border pb-4" aria-labelledby="plan-candidates">
         <div class="flex flex-wrap items-center justify-between gap-2">
