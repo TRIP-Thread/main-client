@@ -5,6 +5,7 @@ import { bookmarkPlace, fetchPlaceDetail, fetchPlacePosts, unbookmarkPlace } fro
 import TripShareDialog from '@/components/chat/TripShareDialog.vue'
 import TripShareFeedback from '@/components/chat/TripShareFeedback.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
+import KakaoDirectionsLink from '@/components/place/KakaoDirectionsLink.vue'
 import PlaceAiSummaryCard from '@/components/place/PlaceAiSummaryCard.vue'
 import PlanPlaceDialog from '@/components/plan/PlanPlaceDialog.vue'
 import { useKakaoMap } from '@/composables/useKakaoMap'
@@ -473,7 +474,10 @@ onBeforeUnmount(() => {
       <PlaceAiSummaryCard :ai-summary="place.aiSummary" />
 
       <section aria-labelledby="place-map-heading" class="border-t border-border pt-6">
-        <h3 id="place-map-heading" class="text-heading font-bold text-ink">위치 · 카카오맵</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="place-map-heading" class="text-heading font-bold text-ink">위치 · 카카오맵</h3>
+          <KakaoDirectionsLink :place="place" />
+        </div>
 
         <div
           class="relative mt-3 h-56 w-full overflow-hidden rounded-card border border-border bg-canvas sm:h-72"

@@ -1,11 +1,14 @@
 <script setup>
 import { ref, watch } from 'vue'
+import DrivingRouteSummary from './DrivingRouteSummary.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
+import KakaoDirectionsLink from '@/components/place/KakaoDirectionsLink.vue'
 import { resolveAssetUrl } from '@/utils/asset'
 import { getPlaceCategoryLabel } from '@/utils/place'
 
 const props = defineProps({
   places: { type: Array, required: true },
+  legs: { type: Array, default: () => [] },
   ordered: { type: Boolean, default: false },
   canReorder: { type: Boolean, default: false },
 })
@@ -99,12 +102,25 @@ watch(
       v-for="(place, index) in places"
       :key="place.placeId"
       :data-plan-sort-row="String(place.placeId)"
-      class="relative flex min-w-0 items-center gap-2.5 rounded-md py-2.5 sm:gap-3"
+      class="relative min-w-0 items-center gap-x-2.5 gap-y-1 rounded-md py-2.5 sm:gap-x-3"
       :class="{
+        'grid grid-cols-[auto_minmax(0,1fr)_auto]': ordered,
+        flex: !ordered,
         'bg-brand-soft': targetId === String(place.placeId) && targetId !== draggedId,
         'opacity-60': draggedId === String(place.placeId),
       }"
     >
+      <div
+        v-if="ordered && index > 0 && legs[index - 1]"
+        class="col-span-full -mt-1.5 mb-2.5 flex items-center gap-2.5 sm:gap-3"
+      >
+        <span class="z-10 grid size-6 shrink-0 place-items-center bg-surface text-brand">
+          <AppIcon name="car" class="size-4" />
+        </span>
+        <KakaoDirectionsLink :place="place" :origin="places[index - 1]">
+          <DrivingRouteSummary :route="legs[index - 1]" />
+        </KakaoDirectionsLink>
+      </div>
       <span
         v-if="ordered"
         aria-hidden="true"

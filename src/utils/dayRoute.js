@@ -6,13 +6,17 @@ export function dayColor(dayNumber) {
   return DAY_COLORS[(dayNumber - 1) % DAY_COLORS.length]
 }
 
-export function buildDayRoute(days, selectedDay) {
+export function buildDayRoute(days, selectedDay, routes) {
   const stops = []
   const lines = []
   let missing = 0
   for (const { dayNumber, places } of days) {
     if (selectedDay !== null && selectedDay !== dayNumber) continue
     const color = dayColor(dayNumber)
+    const driving = routes?.[dayNumber]?.result
+    if (driving) {
+      for (const leg of driving.legs) lines.push({ color, path: leg.path })
+    }
     let path = []
     // 두 화면 모두 방문 순서로 정렬된 목록을 전달한다.
     places.forEach((place, index) => {
@@ -25,8 +29,9 @@ export function buildDayRoute(days, selectedDay) {
       }
       const stop = { ...coords, place, dayNumber, color, order: place.visitOrder ?? index + 1 }
       stops.push(stop)
+      if (driving) return
       path.push(stop)
-      if (path.length === 2) lines.push({ color, path })
+      if (path.length === 2) lines.push({ color, path, dashed: Boolean(routes) })
     })
   }
   return { stops, lines, missing }

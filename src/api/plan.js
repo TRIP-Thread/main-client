@@ -9,6 +9,14 @@ export async function fetchPlan(tripId, { signal } = {}) {
   return response.data.data
 }
 
+export async function fetchDrivingRoute(tripId, dayNumber, expectedVersion, signal) {
+  const response = await api.get(
+    `${planPath(tripId)}/days/${encodeURIComponent(dayNumber)}/route`,
+    { params: { expectedVersion }, signal }
+  )
+  return response.data.data
+}
+
 export async function applyAiItinerary(
   tripId,
   { aiItineraryId, expectedVersion },
