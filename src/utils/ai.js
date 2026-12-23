@@ -273,24 +273,30 @@ export function getPeriodMismatchInfo({ totalDays, currentTripDays, periodMismat
     const startDay = currentTripDays + 1
     const overflowRange =
       startDay === totalDays ? `DAY ${startDay}` : `DAY ${startDay}~${totalDays}`
+    const applyNotice = `${overflowRange} 장소는 후보지에 배치돼요.`
     return {
       isMismatch: true,
       hasOverflowDays: true,
       overflowDayCount: totalDays - currentTripDays,
       hasExtraEmptyDays: false,
       badgeLabel: '기간 불일치',
-      description: `이 일정은 ${totalDays}일 기준이지만 현재 여행 기간은 ${currentTripDays}일이에요. 적용 시 ${overflowRange} 장소는 후보지로 자동 이동해요.`,
+      applyNotice,
+      description: `추천안은 ${totalDays}일, 현재 여행은 ${currentTripDays}일이에요. 적용 시 ${applyNotice}`,
     }
   }
 
   if (hasValidTotals && totalDays < currentTripDays) {
+    const startDay = totalDays + 1
+    const emptyRange = startDay === currentTripDays ? startDay : `${startDay}~${currentTripDays}`
+    const applyNotice = `남는 DAY ${emptyRange}의 일정이 비워져요.`
     return {
       isMismatch: true,
       hasOverflowDays: false,
       overflowDayCount: 0,
       hasExtraEmptyDays: true,
       badgeLabel: '기간 불일치',
-      description: `이 일정은 ${totalDays}일 기준이지만 현재 여행 기간은 ${currentTripDays}일이에요. 적용 시 남는 DAY는 비어 있는 상태로 유지돼요.`,
+      applyNotice,
+      description: `추천안은 ${totalDays}일, 현재 여행은 ${currentTripDays}일이에요. 적용 시 ${applyNotice}`,
     }
   }
 
