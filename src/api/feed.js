@@ -1,4 +1,5 @@
 import api from './axios.js'
+import { toCourseRequest } from '../utils/feed-course.js'
 
 const POST_UPLOAD_TIMEOUT_MS = 60_000
 const pendingPostChanges = new Map()
@@ -26,12 +27,15 @@ export async function fetchPostDetail(postId, { signal } = {}) {
   return response.data.data
 }
 
-export async function createPost({ images, content, placeMode, placeIds }, { signal } = {}) {
+export async function createPost(
+  { images, content, placeMode, placeIds, course },
+  { signal } = {}
+) {
   const form = new FormData()
   for (const image of images) form.append('images', image)
   form.append(
     'request',
-    new Blob([JSON.stringify({ content, placeMode, placeIds })], {
+    new Blob([JSON.stringify({ content, placeMode, placeIds, course: toCourseRequest(course) })], {
       type: 'application/json',
     })
   )

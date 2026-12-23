@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import AppIcon from '@/components/common/AppIcon.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import FeedImageCarousel from '@/components/feed/FeedImageCarousel.vue'
+import FeedCourse from '@/components/feed/FeedCourse.vue'
 import { resolveAssetUrl } from '@/utils/asset'
 import {
   buildPostSharePayload,
@@ -344,6 +345,22 @@ async function handleConfirmDelete() {
         <span v-if="mode === 'detail' && isEdited"> · 수정됨</span>
       </p>
     </div>
+
+    <RouterLink
+      v-if="mode === 'list' && post.courseSummary"
+      :to="`${detailPath}#course`"
+      class="mt-4 flex min-h-11 items-center gap-2 rounded-control bg-brand-soft px-3 text-sm font-bold text-brand hover:text-brand-hover"
+    >
+      <AppIcon name="trip" class="size-5" />
+      코스 보기 · {{ post.courseSummary.dayCount }}일 {{ post.courseSummary.placeCount }}곳
+      <AppIcon name="chevron" class="ml-auto size-4" />
+    </RouterLink>
+    <FeedCourse
+      v-if="mode === 'detail' && post.course?.days.length"
+      :days="post.course.days"
+      :post-id="post.postId"
+      class="mt-4"
+    />
 
     <div
       v-if="mode === 'detail' && authorMeta.canManage"

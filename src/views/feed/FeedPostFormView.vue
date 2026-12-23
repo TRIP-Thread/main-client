@@ -4,11 +4,14 @@ import { onBeforeRouteLeave, onBeforeRouteUpdate, useRouter } from 'vue-router'
 import { useFeedStore } from '@/stores/feed'
 import { createPost, fetchPostDetail, updatePost } from '@/api/feed'
 import AppIcon from '@/components/common/AppIcon.vue'
+import FeedCourse from '@/components/feed/FeedCourse.vue'
+import FeedCourseDialog from '@/components/feed/FeedCourseDialog.vue'
 import FeedImageCarousel from '@/components/feed/FeedImageCarousel.vue'
 import FeedPhotoEditor from '@/components/feed/FeedPhotoEditor.vue'
 import MainLayout from '@/layouts/MainLayout.vue'
 import { getFieldErrors } from '@/utils/error'
 import { canManagePost, getFeedErrorMessage, isValidPostId } from '@/utils/feed'
+import { getCourseError } from '@/utils/feed-course'
 import {
   getPostContentError,
   getPostUploadError,
@@ -22,6 +25,9 @@ const feed = useFeedStore()
 const post = ref(null)
 const content = ref('')
 const imageParts = ref(null)
+const course = ref(null)
+const courseError = ref(null)
+const choosingCourse = ref(false)
 const serverContentError = ref('')
 const submitError = ref('')
 const loadError = ref('')
@@ -46,10 +52,19 @@ const visibleContentError = computed(
 const canSubmit = computed(
   () =>
     !isSaving.value &&
+    !courseError.value &&
+    !choosingCourse.value &&
     !savedLocation.value &&
     !contentError.value &&
     (isEditing.value ? canManagePost(post.value) : !!imageParts.value)
 )
+
+function applyCourse(selection) {
+  course.value = selection
+  choosingCourse.value = false
+  courseError.value = null
+  submitError.value = ''
+}
 
 function handleImageParts(parts) {
   imageParts.value = parts
@@ -68,11 +83,11 @@ async function loadPost() {
   savedLocation.value = null
   post.value = null
   content.value = ''
+  applyCourse(null)
   loadError.value = ''
   canRetryLoad.value = false
   isLoading.value = false
   isSaving.value = false
-  submitError.value = ''
   serverContentError.value = ''
   if (!isEditing.value) return
 
@@ -121,7 +136,10 @@ async function submit() {
   try {
     const saved = editing
       ? await updatePost(postId, { content: content.value }, options)
-      : await createPost({ ...imageParts.value, content: content.value }, options)
+      : await createPost(
+          { ...imageParts.value, content: content.value, course: course.value },
+          options
+        )
     if (controller.signal.aborted) return
 
     if (editing) feed.updatePost(postId, { content: saved.content, updatedAt: saved.updatedAt })
@@ -140,8 +158,9 @@ async function submit() {
       await focusFeedback()
       return
     }
+    if (!editing && course.value) courseError.value = getCourseError(error)
     serverContentError.value = getFieldErrors(error).content || ''
-    if (!serverContentError.value) {
+    if (!courseError.value && !serverContentError.value) {
       submitError.value =
         editing || status === 401 || status === 403
           ? getFeedErrorMessage(error, '게시물을 저장하지 못했어요. 다시 시도해 주세요.')
@@ -263,7 +282,7 @@ onBeforeUnmount(() => {
         @submit.prevent="submit"
       >
         <p
-          v-if="submitError || serverContentError"
+          v-if="(submitError || serverContentError) && !courseError"
           ref="feedback"
           role="alert"
           tabindex="-1"
@@ -273,7 +292,7 @@ onBeforeUnmount(() => {
         </p>
         <fieldset :disabled="isSaving" class="min-w-0 space-y-6">
           <div v-if="isEditing && post" class="space-y-3">
-            <p class="text-sm text-muted">사진과 장소는 변경할 수 없어요.</p>
+            <p class="text-sm text-muted">사진과 장소 태그, 여행 코스는 변경할 수 없어요.</p>
             <FeedImageCarousel :images="post.images" post-label="기존 게시물">
               <template #place="{ place }">
                 <p
@@ -313,6 +332,50 @@ onBeforeUnmount(() => {
                 {{ MAX_POST_CONTENT_LENGTH.toLocaleString() }}
               </p>
             </div>
+          </div>
+          <div v-if="!isEditing" class="space-y-3">
+            <p
+              v-if="courseError"
+              ref="feedback"
+              tabindex="-1"
+              role="alert"
+              class="scroll-mt-24 rounded-control border border-danger/30 p-3 text-sm text-danger"
+            >
+              {{ courseError.message }}
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="mr-auto text-sm font-bold">
+                여행 코스 <span class="font-normal text-muted">(선택)</span>
+              </h2>
+              <button
+                v-if="course"
+                type="button"
+                class="min-h-11 px-2 text-sm font-semibold text-muted hover:text-danger"
+                @click="applyCourse(null)"
+              >
+                첨부 해제
+              </button>
+              <button
+                type="button"
+                aria-haspopup="dialog"
+                class="inline-flex min-h-11 items-center gap-1 rounded-control bg-brand-soft px-3 text-sm font-bold text-brand hover:text-brand-hover"
+                @click="choosingCourse = true"
+              >
+                <AppIcon v-if="!course" name="plus" class="size-4" />
+                {{ courseError ? '다시 선택' : course ? '코스 변경' : '코스 첨부' }}
+              </button>
+            </div>
+            <FeedCourse v-if="course" :days="course.days" />
+            <p v-else class="text-sm text-muted">
+              참여 중인 여행방의 공동 일정에서 공유할 장소를 골라 보세요.
+            </p>
+            <FeedCourseDialog
+              v-if="choosingCourse"
+              :course="courseError?.chooseAnotherTrip ? null : course"
+              :needs-reselection="!!courseError"
+              @close="choosingCourse = false"
+              @apply="applyCourse"
+            />
           </div>
         </fieldset>
 
