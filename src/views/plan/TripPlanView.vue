@@ -4,6 +4,9 @@ import { addPlanPlace, fetchPlan, movePlanPlace, removePlanPlace, reorderPlanDay
 import { updateTripPeriod } from '@/api/trip'
 import AppIcon from '@/components/common/AppIcon.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import DrivingRouteSummary from '@/components/plan/DrivingRouteSummary.vue'
+import { useDrivingRoute } from '@/composables/useDrivingRoute'
+import DayRouteMap from '@/components/common/DayRouteMap.vue'
 import PlaceSearchPicker from '@/components/place/PlaceSearchPicker.vue'
 import PlanPlaceActions from '@/components/plan/PlanPlaceActions.vue'
 import PlanPlaceList from '@/components/plan/PlanPlaceList.vue'
@@ -27,6 +30,15 @@ const {
   canEdit,
   statusMessage,
 } = controller
+
+const { routes, retryRoute } = useDrivingRoute(
+  plan,
+  canEdit,
+  () => {
+    hasConflict.value = true
+  },
+  controller.denyAccess
+)
 
 const pickerOpen = ref(false)
 const addToDay = ref(null)
@@ -259,6 +271,8 @@ onBeforeUnmount(controller.close)
         </form>
       </section>
 
+      <DayRouteMap :key="tripId" :days="plan.days" :routes="routes" />
+
       <section class="border-b border-border pb-4" aria-labelledby="plan-candidates">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h2 id="plan-candidates" class="text-lg font-bold">
@@ -311,9 +325,31 @@ onBeforeUnmount(controller.close)
             <AppIcon name="plus" class="size-4" />장소 추가
           </button>
         </div>
+        <div
+          v-if="routes[day.dayNumber]"
+          class="flex flex-wrap items-center gap-x-2 text-sm text-muted"
+        >
+          <span v-if="routes[day.dayNumber].loading">자동차 경로 조회 중…</span>
+          <template v-else-if="routes[day.dayNumber].failed">
+            <span>자동차 경로를 불러오지 못했어요.</span>
+            <button
+              type="button"
+              class="min-h-11 font-semibold text-brand"
+              @click="retryRoute(day)"
+            >
+              다시 조회
+            </button>
+          </template>
+          <span v-else-if="routes[day.dayNumber].hint">{{ routes[day.dayNumber].hint }}</span>
+          <template v-else-if="day.places.length > 2">
+            <span>하루 총 이동</span>
+            <DrivingRouteSummary :route="routes[day.dayNumber].result" />
+          </template>
+        </div>
         <fieldset :disabled="!canEdit" class="min-w-0">
           <PlanPlaceList
             :places="day.places"
+            :legs="routes[day.dayNumber]?.result?.legs"
             ordered
             :can-reorder="canEdit"
             class="mt-1"

@@ -30,7 +30,9 @@ function canRender(route) {
         </div>
       </div>
     </main>
-    <component :is="Component" v-else-if="route.meta.layout === 'bare'" />
+    <div v-else-if="route.meta.layout === 'bare'" :key="route.path" :class="route.meta.motion">
+      <component :is="Component" />
+    </div>
     <MainLayout
       v-else
       :title="route.meta.title || 'TRIP THREAD'"
@@ -40,11 +42,13 @@ function canRender(route) {
       :show-bottom-nav="route.meta.showBottomNav !== false"
       :brand="route.name === 'home'"
     >
-      <component
-        :is="Component"
-        v-if="canRender(route)"
-        :key="`${auth.sessionRevision}:${auth.user?.userId || ''}`"
-      />
+      <div :key="route.path" :class="route.meta.motion">
+        <component
+          :is="Component"
+          v-if="canRender(route)"
+          :key="`${auth.sessionRevision}:${auth.user?.userId || ''}`"
+        />
+      </div>
     </MainLayout>
   </RouterView>
 </template>

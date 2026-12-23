@@ -63,6 +63,12 @@ export function createPlanController(fetchPlan) {
     }
   }
 
+  function denyAccess(error) {
+    plan.value = null
+    canRetry.value = false
+    loadError.value = getTripErrorMessage(error, '이 여행방의 일정을 열 수 없어요.')
+  }
+
   async function change(write, fields, message) {
     if (!room || !canEdit.value) return
     const current = room
@@ -81,9 +87,7 @@ export function createPlanController(fetchPlan) {
       if (status === 409 && data?.code === 'PLAN_VERSION_CONFLICT') {
         hasConflict.value = true
       } else if ([401, 403].includes(status) || data?.code === 'TRIP_NOT_FOUND') {
-        plan.value = null
-        canRetry.value = false
-        loadError.value = getTripErrorMessage(error, '이 여행방의 일정을 열 수 없어요.')
+        denyAccess(error)
       } else if (!status || status >= 500) {
         canRetry.value = true
         loadError.value = '변경 결과를 확인하지 못했어요. 공동 일정을 다시 불러와 주세요.'
@@ -115,5 +119,6 @@ export function createPlanController(fetchPlan) {
     close,
     reload,
     change,
+    denyAccess,
   }
 }

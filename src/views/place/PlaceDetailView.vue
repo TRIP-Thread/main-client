@@ -1,13 +1,15 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { bookmarkPlace, fetchPlaceDetail, fetchPlacePosts, unbookmarkPlace } from '@/api/place'
 import TripShareDialog from '@/components/chat/TripShareDialog.vue'
 import TripShareFeedback from '@/components/chat/TripShareFeedback.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
+import KakaoDirectionsLink from '@/components/place/KakaoDirectionsLink.vue'
 import PlaceAiSummaryCard from '@/components/place/PlaceAiSummaryCard.vue'
 import PlanPlaceDialog from '@/components/plan/PlanPlaceDialog.vue'
 import { useKakaoMap } from '@/composables/useKakaoMap'
+import { goBackTo, placeOrigin } from '@/utils/navigation'
 import { resolveAssetUrl } from '@/utils/asset'
 import { parseApiError } from '@/utils/error'
 import {
@@ -24,6 +26,8 @@ const props = defineProps({
 })
 
 const route = useRoute()
+const router = useRouter()
+const origin = computed(() => placeOrigin(route.query))
 
 const place = ref(null)
 const isLoading = ref(false)
@@ -310,12 +314,13 @@ onBeforeUnmount(() => {
       <p class="mt-2.5 text-body text-muted">
         {{ errorMessage || '삭제되었거나 존재하지 않는 장소예요.' }}
       </p>
-      <RouterLink
-        :to="{ name: 'places' }"
+      <button
+        type="button"
+        @click="goBackTo(router, origin.backTo)"
         class="mt-6 inline-flex min-h-12 items-center rounded-control bg-brand px-6 text-sm font-bold text-white hover:bg-brand-hover"
       >
-        장소 탐색으로 돌아가기
-      </RouterLink>
+        {{ origin.label }}
+      </button>
     </div>
 
     <div v-else-if="errorMessage" class="rounded-card border border-border px-6 py-12 text-center">
@@ -329,12 +334,13 @@ onBeforeUnmount(() => {
         >
           다시 시도
         </button>
-        <RouterLink
-          :to="{ name: 'places' }"
+        <button
+          type="button"
+          @click="goBackTo(router, origin.backTo)"
           class="inline-flex min-h-12 items-center rounded-control border border-border px-5 text-sm font-semibold text-ink hover:bg-canvas"
         >
-          장소 탐색으로
-        </RouterLink>
+          {{ origin.label }}
+        </button>
       </div>
     </div>
 
@@ -473,7 +479,10 @@ onBeforeUnmount(() => {
       <PlaceAiSummaryCard :ai-summary="place.aiSummary" />
 
       <section aria-labelledby="place-map-heading" class="border-t border-border pt-6">
-        <h3 id="place-map-heading" class="text-heading font-bold text-ink">위치 · 카카오맵</h3>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="place-map-heading" class="text-heading font-bold text-ink">위치 · 카카오맵</h3>
+          <KakaoDirectionsLink :place="place" />
+        </div>
 
         <div
           class="relative mt-3 h-56 w-full overflow-hidden rounded-card border border-border bg-canvas sm:h-72"

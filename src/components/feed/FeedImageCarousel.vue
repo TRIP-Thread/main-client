@@ -9,6 +9,7 @@ const DIRECTION_LOCK_PX = 8
 
 const props = defineProps({
   images: { type: Array, default: () => [] },
+  placeQuery: { type: Object, default: undefined },
   showPlaceAddress: { type: Boolean, default: false },
   postLabel: { type: String, default: '게시물' },
   selectedIndex: { type: Number, default: null },
@@ -254,7 +255,11 @@ function onTouchEnd() {
     <slot name="place" :place="currentPlace">
       <div v-if="currentPlace" class="mt-3">
         <RouterLink
-          :to="`/places/${encodeURIComponent(currentPlace.placeId)}`"
+          :to="{
+            name: 'place-detail',
+            params: { placeId: currentPlace.placeId },
+            query: placeQuery,
+          }"
           class="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-control bg-brand-soft px-3 py-2 text-sm font-bold text-brand transition-colors hover:bg-brand hover:text-white"
         >
           <AppIcon name="pin" class="size-[1.125rem] shrink-0" />

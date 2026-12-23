@@ -1,5 +1,6 @@
 <script>
 const paths = {
+  car: 'M4 10l2-5h12l2 5M3 11l2-1h14l2 1v7H3ZM6 14h2m8 0h2M5 18v2m14-2v2',
   feed: 'M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3Z',
   place: 'M21 21l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
   trip: 'M9 7V4h6v3M8 11v6m8-6v6M6 7h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3Z',
