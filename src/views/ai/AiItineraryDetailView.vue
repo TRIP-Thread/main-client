@@ -8,6 +8,7 @@ import AiGenerationSkeleton from '@/components/ai/AiGenerationSkeleton.vue'
 import AiSaveModal from '@/components/ai/AiSaveModal.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import DayRouteMap from '@/components/common/DayRouteMap.vue'
 import MainLayout from '@/layouts/MainLayout.vue'
 import {
   MAX_AI_PROMPT_LENGTH,
@@ -446,6 +447,7 @@ async function submitRegenerate() {
           </div>
         </section>
 
+        <DayRouteMap :key="itinerary.aiItineraryId" :days="normalizedDays" />
         <AiDayList :days="normalizedDays" :current-trip-days="itinerary.currentTripDays || 0" />
 
         <section
