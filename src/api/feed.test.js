@@ -68,13 +68,37 @@ test('작성은 사진 순서대로 반복 파일 파트와 JSON 파트를 전�
   assert.deepEqual(JSON.parse(await form.get('request').text()), request)
 })
 
+test('작성 시 사진 태그와 별개로 코스의 ID와 버전만 JSON에 포함한다', async (t) => {
+  const post = t.mock.method(api, 'post', async () => ({ data: { data: { postId: 1 } } }))
+  const request = { content: '여행', placeMode: 'SINGLE', placeIds: [12] }
+  await createPost({
+    ...request,
+    images: [new File(['A'], 'front.png')],
+    course: {
+      tripId: 8,
+      title: '여행방',
+      expectedVersion: 3,
+      days: [{ dayNumber: 2, places: [{ placeId: 42, name: '카페' }] }],
+    },
+  })
+  const form = post.mock.calls[0].arguments[1]
+  assert.deepEqual(JSON.parse(await form.get('request').text()), {
+    ...request,
+    course: { tripId: 8, expectedVersion: 3, days: [{ dayNumber: 2, placeIds: [42] }] },
+  })
+})
+
 test('수정은 본문만 PATCH하고 완료된 뒤 같은 게시물 상세를 조회한다', async (t) => {
   const { signal } = new AbortController()
   const pending = Promise.withResolvers()
   const patch = t.mock.method(api, 'patch', () => pending.promise)
   const get = t.mock.method(api, 'get', async () => ({ data: { data: { content: '수정 본문' } } }))
 
-  const saved = updatePost(42, { content: '수정 본문', placeIds: [99], images: [] }, { signal })
+  const saved = updatePost(
+    42,
+    { content: '수정 본문', placeIds: [99], images: [], course: null },
+    { signal }
+  )
   const detail = fetchPostDetail('42')
   assert.equal(get.mock.callCount(), 0)
   assert.deepEqual(patch.mock.calls[0].arguments, [
