@@ -1,18 +1,48 @@
 <script setup>
 import { computed, ref, useId, watch } from 'vue'
 import AppIcon from './AppIcon.vue'
+import KakaoDirectionsLink from '@/components/place/KakaoDirectionsLink.vue'
+import DrivingRouteSummary from '@/components/plan/DrivingRouteSummary.vue'
 import { useDayRouteMap } from '@/composables/useDayRouteMap'
 import { buildDayRoute, dayColor } from '@/utils/dayRoute'
 import { getPlaceCategoryLabel } from '@/utils/place'
 
-const props = defineProps({ days: { type: Array, required: true } })
+const props = defineProps({
+  days: { type: Array, required: true },
+  routes: { type: Object, default: null },
+})
 const heading = useId()
-const expanded = ref(true)
-const selectedDay = ref(null)
+// 외부 지도 사용 중 브라우저가 탭을 다시 로드해도 이 방문 기록의 선택만 복원한다.
+const saved = window.history.state?.dayRoute
+const expanded = ref(saved?.expanded !== false)
+const selectedDay = ref(props.days.find((day) => day.dayNumber === saved?.day)?.dayNumber ?? null)
 const container = ref(null)
-const activeIndex = ref(0)
 const hasPlaces = computed(() => props.days.some((day) => day.places.length))
-const route = computed(() => buildDayRoute(props.days, selectedDay.value))
+const showRoads = ref(true)
+const route = computed(() =>
+  buildDayRoute(props.days, selectedDay.value, showRoads.value ? props.routes : null)
+)
+const visibleRoutes = computed(() =>
+  props.days
+    .filter((day) => selectedDay.value === null || day.dayNumber === selectedDay.value)
+    .map((day) => props.routes?.[day.dayNumber])
+    .filter(Boolean)
+)
+const loading = computed(() => visibleRoutes.value.some((day) => day.loading))
+const total = computed(() => {
+  const days = visibleRoutes.value
+  if (!days.length || days.some((day) => !day.result)) return null
+  return {
+    distanceMeters: days.reduce((sum, day) => sum + day.result.distanceMeters, 0),
+    durationSeconds: days.reduce((sum, day) => sum + day.result.durationSeconds, 0),
+  }
+})
+const activeIndex = ref(
+  Math.max(
+    0,
+    route.value.stops.findIndex((stop) => stop.place.placeId === saved?.placeId)
+  )
+)
 const active = computed(() => route.value.stops[activeIndex.value])
 const { status, select, retry } = useDayRouteMap(container, route, activeIndex)
 
@@ -22,8 +52,16 @@ watch(
     if (!days.some((day) => day.dayNumber === selectedDay.value)) selectedDay.value = null
   }
 )
-watch(route, () => {
-  activeIndex.value = 0
+watch(route, (next, previous) => {
+  const placeId = previous.stops[activeIndex.value]?.place.placeId
+  activeIndex.value = Math.max(
+    0,
+    next.stops.findIndex((stop) => stop.place.placeId === placeId)
+  )
+})
+watch([selectedDay, active, expanded], ([day, stop, open]) => {
+  const dayRoute = { day, placeId: stop?.place.placeId, expanded: open }
+  window.history.replaceState({ ...window.history.state, dayRoute }, '')
 })
 </script>
 
@@ -69,6 +107,31 @@ watch(route, () => {
         </button>
       </div>
       <div
+        v-if="visibleRoutes.length"
+        class="mb-1 flex flex-wrap items-center justify-between gap-x-2 text-sm"
+      >
+        <div role="status" class="flex flex-wrap items-center gap-2 py-2">
+          <template v-if="total">
+            <span class="font-semibold"
+              >{{ selectedDay === null ? '전체' : 'DAY ' + selectedDay }} 자동차 이동</span
+            >
+            <DrivingRouteSummary :route="total" />
+          </template>
+          <span v-else-if="loading" class="text-muted">자동차 경로를 불러오는 중이에요.</span>
+          <span v-else-if="showRoads" class="text-muted"
+            >경로를 찾지 못한 구간은 점선으로 표시해요.</span
+          >
+        </div>
+        <button
+          v-if="visibleRoutes.some((day) => day.result)"
+          type="button"
+          class="min-h-11 text-sm font-semibold text-brand hover:text-brand-hover"
+          @click="showRoads = !showRoads"
+        >
+          {{ showRoads ? '직선 보기' : '도로 보기' }}
+        </button>
+      </div>
+      <div
         v-if="route.stops.length"
         class="mt-1 overflow-hidden rounded-card border border-border bg-surface"
       >
@@ -93,7 +156,10 @@ watch(route, () => {
             <template v-else>지도를 불러오는 중이에요.</template>
           </div>
         </div>
-        <div v-if="active && status === 'ready'" class="flex items-center gap-2 px-3 py-2 sm:px-4">
+        <div
+          v-if="active && status === 'ready'"
+          class="flex flex-wrap items-center gap-2 px-3 py-2 sm:px-4"
+        >
           <span
             class="grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white"
             :style="{ backgroundColor: active.color }"
@@ -113,6 +179,10 @@ watch(route, () => {
               <AppIcon name="chevron" class="size-4" />
             </RouterLink>
           </div>
+          <KakaoDirectionsLink
+            :place="active.place"
+            class="order-last w-full sm:order-none sm:w-auto"
+          />
           <div v-if="route.stops.length > 1" class="flex">
             <button
               type="button"
@@ -143,7 +213,10 @@ watch(route, () => {
         }}
       </p>
       <p v-if="route.stops.length && status === 'ready'" class="mt-2 text-caption text-muted">
-        <span v-if="route.lines.length"
+        <span v-if="visibleRoutes.length && showRoads && total"
+          >조회 시점의 예상 운전 시간이며, 장소 체류 시간은 제외해요.</span
+        >
+        <span v-else-if="route.lines.length && (!routes || !showRoads)"
           >선은 방문 순서를 나타내며 실제 이동 경로와 다를 수 있어요.</span
         >
         <span v-if="route.missing">

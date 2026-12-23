@@ -62,13 +62,16 @@ export function useDayRouteMap(container, route, activeIndex) {
           map.addControl(new maps.ZoomControl(), maps.ControlPosition.RIGHT)
         }
         const bounds = new maps.LatLngBounds()
-        for (const { path, color } of lines) {
+        for (const { path, color, dashed } of lines) {
+          const positions = path.map(positionOf)
+          for (const position of positions) bounds.extend(position)
           const line = new maps.Polyline({
             map,
-            path: path.map(positionOf),
+            path: positions,
             strokeWeight: 4,
             strokeColor: color,
-            strokeOpacity: 0.85,
+            strokeOpacity: dashed ? 0.6 : 0.85,
+            strokeStyle: dashed ? 'shortdash' : 'solid',
           })
           objects.push(line)
         }
