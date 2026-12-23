@@ -1,6 +1,6 @@
 import { computed, ref, shallowRef } from 'vue'
 import { classifyAiError, getPeriodMismatchInfo } from '../utils/ai.js'
-import { indexPlanPlaces } from '../utils/plan-place.js'
+import { compareAiApply } from '../utils/ai-apply-preview.js'
 
 export function createAiApplyController({ fetchPlan, fetchAiItineraryDetail, applyAiItinerary }) {
   const preview = shallowRef(null)
@@ -11,7 +11,11 @@ export function createAiApplyController({ fetchPlan, fetchAiItineraryDetail, app
   const loadError = shallowRef(null)
   const applyError = shallowRef(null)
   const canApply = computed(
-    () => Boolean(preview.value) && !isLoading.value && !isApplying.value && !outcomeUnknown.value
+    () =>
+      Boolean(preview.value?.changes.length) &&
+      !isLoading.value &&
+      !isApplying.value &&
+      !outcomeUnknown.value
   )
   let session
 
@@ -50,16 +54,10 @@ export function createAiApplyController({ fetchPlan, fetchAiItineraryDetail, app
       ])
       if (session !== current) return
 
-      const registeredPlaces = indexPlanPlaces(plan)
-      const restoredPlaceCount = recommendation.days.reduce(
-        (count, day) =>
-          count + day.places.filter(({ placeId }) => !registeredPlaces.has(String(placeId))).length,
-        0
-      )
       preview.value = {
         plan,
         recommendation,
-        restoredPlaceCount,
+        ...compareAiApply(plan, recommendation),
         period: getPeriodMismatchInfo({
           totalDays: recommendation.totalDays,
           currentTripDays: plan.totalDays,
