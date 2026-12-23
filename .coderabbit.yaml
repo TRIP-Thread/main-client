@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# 팀 기준: https://github.com/TRIP-Thread/docs/blob/main/conventions/frontend-convention.md
+language: "ko-KR"
+
+reviews:
+  profile: "chill"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: false
+    drafts: false
+    base_branches:
+      - "^develop$"
+      - "^main$"
+
+  path_filters:
+    - "!**/*.md"
+    - "!package-lock.json"
+    - "!dist/**"
+
+  path_instructions:
+    - path: "src/**/*.vue"
+      instructions: |
+        - <script setup> 다음에 <template>을 배치하고, Tailwind CSS를 기본으로 사용하며 필요한 컴포넌트 스타일만 <style scoped>에 두는지 확인하세요.
+        - 화면은 views/{도메인}/, 재사용 UI는 components/{도메인}/, 여러 도메인의 공용 UI는 components/common/에 두는지 확인하세요.
+        - v-for의 고유 ID 기반 key, v-if와 v-for의 분리, 객체형 props 선언, props 변경 대신 emit 사용을 점검하세요.
+        - 컴포넌트에서 Axios를 직접 호출하지 않고 도메인 API 모듈을 사용하는지 확인하세요.
+        - 로딩·빈 결과·실패 상태, 비동기 버튼의 중복 제출 방지, 폼과 모달의 키보드 조작을 확인하세요.
+
+    - path: "src/api/**/*.js"
+      instructions: |
+        - src/api/axios.js의 공통 인스턴스를 사용하는지, API 경로와 ApiResponse.data 및 ErrorResponse.code 처리 방식이 계약과 일치하는지 확인하세요.
+        - withCredentials 설정, 보호 API의 401 AUTH_TOKEN_EXPIRED에 대한 재발급 공유 및 최대 1회 재시도, 로그인·재발급 요청의 재시도 제외가 지켜지는지 확인하세요.
+        - 로그에 인증 정보가 남는지, VITE_* 변수를 통해 서버용 비밀값이 브라우저에 노출되는지 확인하세요.
+
+    - path: "src/stores/**/*.js"
+      instructions: |
+        - Pinia Setup Store를 사용하고, 전역에서 공유하는 상태만 두는지 확인하세요.
+        - Access Token은 메모리에 두고, Refresh Token을 JavaScript로 읽거나 토큰을 브라우저 저장소에 기록하지 않는지 확인하세요.
+
+    - path: "src/router/**/*.js"
+      instructions: |
+        - 보호 라우트의 인증 가드가 새로고침 시 세션 복구 결과를 기다리는지, 공개 라우트 접근 및 로그인 리다이렉트가 정상 동작하는지 확인하세요.
+
+    - path: "src/**/*.{js,vue}"
+      instructions: |
+        - 공동 일정 버전 충돌(409 PLAN_VERSION_CONFLICT)을 안내하고 최신 일정 조회를 유도하는지 확인하세요. 다른 409는 도메인 에러 코드별로 처리하세요.
+        - console.log 및 debugger 잔존 여부를 확인하고, 기계적으로 확인할 수 있는 포맷은 ESLint와 Prettier 검사 결과를 따르세요.
+
+chat:
+  auto_reply: true
