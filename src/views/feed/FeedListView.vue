@@ -1,92 +1,22 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { fetchFeedPosts } from '@/api/feed'
+import { storeToRefs } from 'pinia'
+import { useFeedStore } from '@/stores/feed'
 import TripShareDialog from '@/components/chat/TripShareDialog.vue'
 import TripShareFeedback from '@/components/chat/TripShareFeedback.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import FeedCard from '@/components/feed/FeedCard.vue'
-import { getFeedErrorMessage, mergeFeedPosts } from '@/utils/feed'
 
-const PAGE_SIZE = 20
-
-const posts = ref([])
-const nextPage = ref(0)
-const hasNext = ref(false)
-const isLoading = ref(false)
-const isLoadingMore = ref(false)
-const errorMessage = ref('')
-const loadMoreError = ref('')
+const feed = useFeedStore()
+const { posts, hasNext, isLoading, isLoadingMore, errorMessage, loadMoreError } = storeToRefs(feed)
+const { loadFeed } = feed
 const statusNotice = ref('')
 const shareTarget = ref(null)
 const sharedTrip = ref(null)
 
-let controller = null
-
-async function loadFeed({ reset = false } = {}) {
-  if (reset) {
-    controller?.abort()
-    errorMessage.value = ''
-    loadMoreError.value = ''
-    hasNext.value = false
-    nextPage.value = 0
-    isLoading.value = true
-    isLoadingMore.value = false
-  } else {
-    if (isLoading.value || isLoadingMore.value || !hasNext.value) return
-    loadMoreError.value = ''
-    isLoadingMore.value = true
-  }
-
-  const targetPage = reset ? 0 : nextPage.value
-  const request = new AbortController()
-  controller = request
-
-  try {
-    const data = await fetchFeedPosts({
-      page: targetPage,
-      size: PAGE_SIZE,
-      signal: request.signal,
-    })
-    if (request.signal.aborted) return
-
-    const items = Array.isArray(data?.items) ? data.items : []
-    posts.value = reset ? mergeFeedPosts([], items) : mergeFeedPosts(posts.value, items)
-    hasNext.value = Boolean(data?.hasNext)
-    nextPage.value = targetPage + 1
-  } catch (error) {
-    if (request.signal.aborted) return
-    const message = getFeedErrorMessage(
-      error,
-      '피드를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
-    )
-    if (reset || !posts.value.length) {
-      errorMessage.value = message
-    } else {
-      loadMoreError.value = message
-    }
-  } finally {
-    if (!request.signal.aborted) {
-      isLoading.value = false
-      isLoadingMore.value = false
-      controller = null
-    }
-  }
-}
-
-function handleLikeUpdated({ postId, liked, likeCount }) {
-  const index = posts.value.findIndex((item) => String(item.postId) === String(postId))
-  if (index === -1) return
-  posts.value[index] = {
-    ...posts.value[index],
-    liked,
-    likeCount,
-  }
-}
-
 function handlePostDeleted() {
   statusNotice.value = '게시물이 삭제되었어요. 공유된 장소 정보는 그대로 유지됩니다.'
   // 삭제 후 페이지 경계가 이동하므로 첫 페이지부터 다시 조회한다.
-  posts.value = []
   void loadFeed({ reset: true })
 }
 
@@ -104,11 +34,11 @@ onMounted(() => {
     statusNotice.value = '게시물이 삭제되었어요. 공유된 장소 정보는 그대로 유지됩니다.'
     window.history.replaceState({ ...window.history.state, deletedPost: false }, '')
   }
-  loadFeed({ reset: true })
+  if (!feed.nextPage) void loadFeed({ reset: true })
 })
 
 onBeforeUnmount(() => {
-  controller?.abort()
+  feed.cancelLoad()
 })
 </script>
 
@@ -195,12 +125,17 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="space-y-5">
+      <p v-if="isLoading" role="status" class="text-center text-sm text-muted">
+        최신 게시물을 불러오는 중이에요.
+      </p>
+      <p v-else-if="errorMessage" role="alert" class="text-center text-sm text-danger">
+        {{ errorMessage }}
+      </p>
       <FeedCard
         v-for="post in posts"
         :key="post.postId"
         :post="post"
         mode="list"
-        @like-updated="handleLikeUpdated"
         @deleted="handlePostDeleted"
         @share="openShareModal"
       />
@@ -238,14 +173,15 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <RouterLink
-      :to="{ name: 'post-create' }"
-      aria-label="새 게시물 작성"
-      class="feed-fab fixed z-30 inline-flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-lg transition-colors hover:bg-brand-hover"
-    >
-      <AppIcon name="plus" class="size-7" />
-    </RouterLink>
-
+    <Teleport to="body">
+      <RouterLink
+        :to="{ name: 'post-create' }"
+        aria-label="새 게시물 작성"
+        class="feed-fab fixed z-30 inline-flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-lg transition-colors hover:bg-brand-hover"
+      >
+        <AppIcon name="plus" class="size-7" />
+      </RouterLink>
+    </Teleport>
     <TripShareDialog
       v-if="shareTarget"
       :target="shareTarget"
@@ -265,7 +201,7 @@ onBeforeUnmount(() => {
   .feed-fab {
     right: max(
       calc(2rem + var(--app-safe-area-right)),
-      calc((100vw - var(--container-app)) / 2 + 2rem)
+      calc((100% - var(--container-app)) / 2 + 2rem)
     );
     bottom: 2rem;
   }

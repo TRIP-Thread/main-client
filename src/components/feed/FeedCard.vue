@@ -1,6 +1,9 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { deletePost, likePost, unlikePost } from '@/api/feed'
+import { useFeedStore } from '@/stores/feed'
+import { useAuthStore } from '@/stores/auth'
+import { useRouter } from 'vue-router'
 import AppIcon from '@/components/common/AppIcon.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import FeedImageCarousel from '@/components/feed/FeedImageCarousel.vue'
@@ -23,6 +26,9 @@ const props = defineProps({
 
 const emit = defineEmits(['like-updated', 'deleted', 'share'])
 
+const feed = useFeedStore()
+const auth = useAuthStore()
+const router = useRouter()
 const avatarFailed = ref(false)
 const menuOpen = ref(false)
 const menuRoot = ref(null)
@@ -108,20 +114,23 @@ function handleDeleteModalOpenChange(nextOpen) {
 async function handleToggleLike() {
   if (isLiking.value) return
   const targetPostId = props.post.postId
+  const revision = auth.sessionRevision
   const wasLiked = Boolean(props.post.liked)
   isLiking.value = true
   actionError.value = ''
 
   try {
     const result = wasLiked ? await unlikePost(targetPostId) : await likePost(targetPostId)
-    if (!isActive || String(props.post.postId) !== String(targetPostId)) return
-    emit('like-updated', {
+    if (revision !== auth.sessionRevision) return
+    const change = {
       postId: result?.postId ?? targetPostId,
       liked: typeof result?.liked === 'boolean' ? result.liked : !wasLiked,
       likeCount: Number.isFinite(Number(result?.likeCount))
         ? Number(result.likeCount)
         : Math.max(0, likeCount.value + (wasLiked ? -1 : 1)),
-    })
+    }
+    feed.updatePost(targetPostId, change)
+    if (isActive && String(props.post.postId) === String(targetPostId)) emit('like-updated', change)
   } catch (error) {
     if (!isActive) return
     actionError.value = getFeedErrorMessage(
@@ -140,12 +149,18 @@ function handleShareClick() {
 async function handleConfirmDelete() {
   if (isDeleting.value) return
   const targetPostId = props.post.postId
+  const revision = auth.sessionRevision
   isDeleting.value = true
   actionError.value = ''
 
   try {
     await deletePost(targetPostId)
-    if (!isActive) return
+    if (revision !== auth.sessionRevision) return
+    feed.reset()
+    if (!isActive) {
+      if (router.currentRoute.value.name === 'home') void feed.loadFeed({ reset: true })
+      return
+    }
     deleteModalOpen.value = false
     emit('deleted', targetPostId)
   } catch (error) {
@@ -270,6 +285,9 @@ async function handleConfirmDelete() {
 
     <FeedImageCarousel
       :images="post.images"
+      :selected-index="feed.slideIndexes[post.postId] ?? 0"
+      @update:selected-index="feed.slideIndexes[post.postId] = $event"
+      :place-query="mode === 'detail' ? { from: 'post', postId: post.postId } : { from: 'feed' }"
       :show-place-address="mode === 'detail'"
       :post-label="authorMeta.displayName"
       class="mt-3"
