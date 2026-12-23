@@ -5,6 +5,7 @@ import { deleteAiItinerary, fetchAiItineraryDetail, regenerateAiItinerary } from
 import AiApplyActionHost from '@/components/ai/AiApplyActionHost.vue'
 import AiDayList from '@/components/ai/AiDayList.vue'
 import AiGenerationSkeleton from '@/components/ai/AiGenerationSkeleton.vue'
+import AiItineraryComparison from '@/components/ai/AiItineraryComparison.vue'
 import AiSaveModal from '@/components/ai/AiSaveModal.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
@@ -39,6 +40,7 @@ const props = defineProps({
 const router = useRouter()
 
 const itinerary = ref(null)
+const comparing = ref(false)
 const isLoading = ref(false)
 const loadError = ref(null)
 
@@ -95,6 +97,7 @@ async function loadItinerary() {
   regenerateController = null
 
   itinerary.value = null
+  comparing.value = false
   loadError.value = null
   isSaveModalOpen.value = false
   isDeleteModalOpen.value = false
@@ -406,6 +409,20 @@ async function submitRegenerate() {
             이 일정은 읽기 전용이에요. 순서를 조정하려면 아래 추가 요청으로 다시 생성하거나, 공동
             일정에 적용한 뒤 직접 수정할 수 있어요.
           </p>
+          <button
+            type="button"
+            class="mt-3 min-h-11 rounded-control bg-surface px-4 text-sm font-bold text-brand hover:text-brand-hover disabled:opacity-60"
+            :disabled="isRegenerating || isDeleting"
+            @click="comparing = true"
+          >
+            공동 일정과 비교
+          </button>
+          <AiItineraryComparison
+            v-if="comparing"
+            :trip-id="tripId"
+            :ai-itinerary-id="itinerary.aiItineraryId"
+            @close="comparing = false"
+          />
         </section>
 
         <section

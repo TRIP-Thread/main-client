@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { fetchSavedAiItineraries } from '@/api/ai'
+import AiItineraryComparison from '@/components/ai/AiItineraryComparison.vue'
 import AppIcon from '@/components/common/AppIcon.vue'
 import MainLayout from '@/layouts/MainLayout.vue'
 import {
@@ -20,6 +21,7 @@ const props = defineProps({
 })
 
 const items = ref([])
+const comparing = ref(false)
 const savedCount = ref(0)
 const maxSaveLimit = ref(MAX_SAVED_AI_ITINERARIES)
 const currentTripDays = ref(0)
@@ -43,6 +45,7 @@ function getItemPeriodInfo(item) {
 }
 
 async function loadSavedItineraries() {
+  comparing.value = false
   controller?.abort()
   controller = null
   items.value = []
@@ -161,13 +164,23 @@ onBeforeUnmount(() => controller?.abort())
             </p>
           </div>
 
-          <RouterLink
-            :to="{ name: 'trip-ai-generate', params: { tripId } }"
-            class="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-control bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover"
-          >
-            <AppIcon name="plus" class="size-5" />
-            새 추천 생성
-          </RouterLink>
+          <div class="flex flex-wrap gap-2">
+            <button
+              v-if="items.length >= 2"
+              type="button"
+              class="min-h-12 rounded-control bg-brand-soft px-4 text-sm font-bold text-brand hover:text-brand-hover"
+              @click="comparing = true"
+            >
+              일정 비교
+            </button>
+            <RouterLink
+              :to="{ name: 'trip-ai-generate', params: { tripId } }"
+              class="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-control bg-brand px-5 text-sm font-bold text-white hover:bg-brand-hover"
+            >
+              <AppIcon name="plus" class="size-5" />
+              새 추천 생성
+            </RouterLink>
+          </div>
         </div>
 
         <p
@@ -178,6 +191,13 @@ onBeforeUnmount(() => controller?.abort())
           기존 일정 1개를 삭제하고 교체할 수 있어요.
         </p>
 
+        <AiItineraryComparison
+          v-if="comparing"
+          :trip-id="tripId"
+          :items="items"
+          @close="comparing = false"
+          @refresh="loadSavedItineraries"
+        />
         <ul v-if="items.length" class="mt-6 space-y-4">
           <li v-for="item in items" :key="item.aiItineraryId">
             <RouterLink
